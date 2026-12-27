@@ -694,7 +694,7 @@ const BSS_CRYPTO = (() => {
     return String(raw || "").trim().toUpperCase().replace(/\s+/g, "");
   }
 
-  function unlockVault(vaultDoc, rawKey) {
+  async function unlockVault(vaultDoc, rawKey) {
     const norm = normalizeKey(rawKey);
     if (!norm) throw new Error("Please enter an activation key.");
     const slots = vaultDoc.slots || [];
@@ -718,8 +718,13 @@ const BSS_CRYPTO = (() => {
         }
       }
       const dek = b64ToBytes(meta.dek);
-      const snapJson = DEC.decode(decryptEtm(dek, vaultDoc.vault));
-      const snapshot = JSON.parse(snapJson);
+      let snapBytes = decryptEtm(dek, vaultDoc.vault);
+      if (vaultDoc.enc === "gzip") {
+        const ds = new DecompressionStream("gzip");
+        const ab = await new Response(new Response(snapBytes).body.pipeThrough(ds)).arrayBuffer();
+        snapBytes = new Uint8Array(ab);
+      }
+      const snapshot = JSON.parse(DEC.decode(snapBytes));
       delete meta.dek;
       return { snapshot, license: meta };
     }
@@ -902,9 +907,9 @@ function attemptUnlock(explicitKey=null) {
   const btn = $("gateUnlockBtn");
   btn.disabled = true;
   btn.textContent = "Verifying key...";
-  setTimeout(() => {
+  setTimeout(async () => {
     try {
-      const { snapshot, license } = BSS_CRYPTO.unlockVault(VAULT, key);
+      const { snapshot, license } = await BSS_CRYPTO.unlockVault(VAULT, key);
       const norm = BSS_CRYPTO.normalizeKey(key);
       if ($("gateRemember").checked) {
         try { localStorage.setItem(STORAGE_KEY, norm); } catch {}
@@ -933,7 +938,7 @@ async function refreshVaultFromServer() {
       VAULT = await res.json();
       updateGateMeta();
       if (ACTIVE_RAW_KEY) {
-        const { snapshot, license } = BSS_CRYPTO.unlockVault(VAULT, ACTIVE_RAW_KEY);
+        const { snapshot, license } = await BSS_CRYPTO.unlockVault(VAULT, ACTIVE_RAW_KEY);
         bootUnlocked(snapshot, license, ACTIVE_RAW_KEY);
         toast("Refreshed live snapshot");
       }
@@ -1838,8 +1843,7 @@ setInterval(() => { if (DATA && location.protocol !== "file:") refreshVaultFromS
   if (window.BSS_MARKET_VAULT) {
     VAULT = window.BSS_MARKET_VAULT;
     updateGateMeta();
-  }
-  if (location.protocol !== "file:") {
+  } else if (location.protocol !== "file:") {
     try {
       const r = await fetch("./market_vault.json?ts=" + Date.now());
       if (r.ok) { VAULT = await r.json(); updateGateMeta(); }
