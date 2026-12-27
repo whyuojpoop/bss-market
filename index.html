@@ -270,6 +270,11 @@
   .deals-list { flex: 1; overflow: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(410px, 1fr)); gap: 12px; align-content: start; padding: 2px; }
   .deal-card { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; transition: border-color 0.15s, transform 0.15s; cursor: pointer; }
   .deal-card.fresh { border-color: rgba(34, 197, 94, 0.34); background: linear-gradient(180deg, rgba(34, 197, 94, 0.055), transparent 52%), var(--panel); }
+  .deal-card.stale { opacity: 0.82; }
+  .deal-card.stale:hover { opacity: 1; }
+  .deals-divider { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); padding: 4px 2px 2px; }
+  .deals-divider.fresh-hdr { color: var(--up); }
+  .deals-divider::after { content: ""; flex: 1; height: 1px; background: var(--border); }
   .deal-card:hover { border-color: rgba(74, 222, 128, 0.48); transform: translateY(-1px); }
   .deal-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
   .deal-sides { display: grid; grid-template-columns: 1fr auto 1fr; gap: 10px; align-items: center; background: var(--card); border-radius: 9px; padding: 10px 12px; }
@@ -476,13 +481,14 @@
     <section class="view" id="view-deals">
       <div class="toolbar">
         <div class="seg" id="dScopeSeg">
-          <button class="active" data-scope="all" id="dScopeAllBtn">All Deals</button>
           <button data-scope="recent" id="dScopeRecentBtn">Last 30m</button>
+          <button data-scope="2h" id="dScope2hBtn">Last 2h</button>
+          <button class="active" data-scope="all" id="dScopeAllBtn">All Deals</button>
         </div>
         <select class="select" id="dSort">
-          <option value="best">Sort: Best (Adj Profit)</option>
-          <option value="recent_best">Sort: Recent 30m + Best</option>
+          <option value="recent_best" selected>Sort: Fresh 30m First + Best</option>
           <option value="newest">Sort: Newest First</option>
+          <option value="best">Sort: Best Profit (All Time)</option>
           <option value="raw_profit">Sort: Raw Profit (s)</option>
           <option value="spread_pct">Sort: % Profit (ROI)</option>
           <option value="demand">Sort: Highest Demand</option>
@@ -747,7 +753,7 @@ const STATE = {
   cat: "all",
   feedView: "all",
   dealsScope: "all",
-  dealsSort: "best",
+  dealsSort: "recent_best",
   selectedItemId: null,
   tradeDetailOfferId: null,
   tradeDetailItemIdx: 0,
@@ -976,11 +982,20 @@ function switchView(v) {
   else if (v === "deals") renderDeals();
 }
 
+function liveAgeMinutes(tsIso, fallbackMin) {
+  const ms = Date.parse(tsIso || "");
+  if (isFinite(ms)) return Math.max(0, (Date.now() - ms) / 60000);
+  return fallbackMin ?? 99999;
+}
+
 function renderHeader() {
   if (!DATA) return;
   const s = DATA.stats || {};
-  const recentDeals = s.deals_recent_30m !== undefined ? s.deals_recent_30m : (s.deals_count || 0);
-  const totalDeals = s.deals_total !== undefined ? s.deals_total : recentDeals;
+  const stdDeals = (DATA.deals || []).filter(d =>
+    Number(d.adj_profit || 0) >= 0.15 && Number(d.spread_pct || 0) >= 2.0 && Number(d.off_demand || 0) >= 1.0 && !d.has_adds_offering && !d.has_adds_wanting
+  );
+  const recentDeals = stdDeals.filter(d => liveAgeMinutes(d.ts, d.age_minutes) <= 30.0).length;
+  const totalDeals = stdDeals.length;
   $("syncText").textContent = "Updated " + fmtTime(DATA.generated_at);
   $("licSnapshotTime").textContent = "Snapshot " + fmtShortDate(DATA.generated_at);
   $("navTradesCount").textContent = s.total_offers || 0;
@@ -1551,6 +1566,31 @@ function renderFeed() {
 }
 
 // ==================== Deals ====================
+function renderDealCardHtml(d) {
+  const ageM = liveAgeMinutes(d.ts, d.age_minutes);
+  const isFresh = ageM <= 30.0;
+  const freshBadge = isFresh
+    ? `<span class="pill pill-up" style="font-size:10.5px"><span class="live-dot" style="margin-right:3px"></span>${esc(fmtAge(ageM))}</span>`
+    : `<span class="muted" style="font-size:11.5px">${esc(fmtAge(ageM))}</span>`;
+  const discordBtn = d.channel_url ? `<a class="discord-link" href="${esc(d.channel_url)}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()">Discord ↗</a>` : "";
+  return `<div class="deal-card ${isFresh ? 'fresh' : 'stale'}" onclick="openTradeDetail(${d.id})">
+    <div class="deal-top">
+      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><strong>@${esc(d.author)}</strong><span style="font-size:12px">${channelLinkHtml(d.channel, d.channel_url)}</span>${freshBadge}</div>
+      <div style="display:flex;gap:6px;align-items:center;flex-shrink:0"><span class="pill pill-up">+${fmtNum(d.adj_profit)}s adj</span><span class="pill pill-muted">${fmtNum(d.raw_profit,2,true)}s (${fmtNum(d.spread_pct,1,true)}%)</span></div>
+    </div>
+    <div class="deal-sides">
+      <div><div class="deal-side-lbl">You Receive (${demandPips(d.off_demand)})</div><div class="deal-side-val up">${esc(fmtSide(d.offering))}</div></div>
+      <div class="muted" style="font-size:16px">⇄</div>
+      <div><div class="deal-side-lbl">You Give</div><div class="deal-side-val">${esc(fmtSide(d.wanting))}</div></div>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px">
+      <div class="deal-raw" style="flex:1" title="${esc(d.raw_content)}">${esc(d.raw_content)}</div>
+      ${discordBtn}
+      <button class="btn" onclick='event.stopPropagation();navigator.clipboard.writeText(${JSON.stringify("@" + d.author + ": " + d.raw_content)});toast("Copied deal")'>Copy</button>
+    </div>
+  </div>`;
+}
+
 function renderDeals() {
   if (!DATA) return;
   const minS = parseFloat($("dMinSigns").value || "0.15") || 0;
@@ -1558,7 +1598,7 @@ function renderDeals() {
   const minD = parseFloat($("dMinDem").value || "1.0") || 0;
   const useAdj = $("dAdj").checked;
   const hideAdds = $("dHideAdds").checked;
-  const sortBy = $("dSort").value || STATE.dealsSort || "best";
+  const sortBy = $("dSort").value || STATE.dealsSort || "recent_best";
 
   const matched = (DATA.deals || []).filter(d => {
     const profit = useAdj ? Number(d.adj_profit || 0) : Number(d.raw_profit || 0);
@@ -1569,46 +1609,50 @@ function renderDeals() {
     return true;
   });
 
-  const recentCnt = matched.filter(d => d.is_recent_30m).length;
-  $("dScopeAllBtn").textContent = `All Deals (${matched.length})`;
+  const recentCnt = matched.filter(d => liveAgeMinutes(d.ts, d.age_minutes) <= 30.0).length;
+  const recent2hCnt = matched.filter(d => liveAgeMinutes(d.ts, d.age_minutes) <= 120.0).length;
   $("dScopeRecentBtn").textContent = `Last 30m (${recentCnt})`;
+  $("dScope2hBtn").textContent = `Last 2h (${recent2hCnt})`;
+  $("dScopeAllBtn").textContent = `All Deals (${matched.length})`;
 
-  let list = STATE.dealsScope === "recent" ? matched.filter(d => d.is_recent_30m) : [...matched];
+  let list = STATE.dealsScope === "recent"
+    ? matched.filter(d => liveAgeMinutes(d.ts, d.age_minutes) <= 30.0)
+    : (STATE.dealsScope === "2h" ? matched.filter(d => liveAgeMinutes(d.ts, d.age_minutes) <= 120.0) : [...matched]);
+
   const metric = (d) => useAdj ? Number(d.adj_profit || 0) : Number(d.raw_profit || 0);
   if (sortBy === "newest") list.sort((a,b) => Date.parse(b.ts) - Date.parse(a.ts));
   else if (sortBy === "raw_profit") list.sort((a,b) => Number(b.raw_profit||0) - Number(a.raw_profit||0));
   else if (sortBy === "spread_pct") list.sort((a,b) => Number(b.spread_pct||0) - Number(a.spread_pct||0));
   else if (sortBy === "demand") list.sort((a,b) => Number(b.off_demand||0) - Number(a.off_demand||0) || metric(b) - metric(a));
-  else if (sortBy === "recent_best") list.sort((a,b) => (b.is_recent_30m?1:0) - (a.is_recent_30m?1:0) || metric(b) - metric(a));
+  else if (sortBy === "recent_best") list.sort((a,b) => (liveAgeMinutes(b.ts, b.age_minutes)<=30?1:0) - (liveAgeMinutes(a.ts, a.age_minutes)<=30?1:0) || metric(b) - metric(a));
   else list.sort((a,b) => metric(b) - metric(a) || Number(b.spread_pct||0) - Number(a.spread_pct||0));
 
   const grid = $("dealsGrid");
   if (!list.length) {
-    grid.innerHTML = `<div class="panel empty" style="grid-column:1/-1">${STATE.dealsScope === "recent" ? "No deals in the last 30 minutes. Switch to All Deals to view earlier offers." : "No deals match these thresholds right now."}</div>`;
+    const emptyMsg = STATE.dealsScope === "recent"
+      ? "No brand-new deals in the last 30 minutes. Switch to Last 2h or All Deals to view earlier offers."
+      : (STATE.dealsScope === "2h" ? "No deals in the last 2 hours. Switch to All Deals to view older offers." : "No deals match these thresholds right now.");
+    grid.innerHTML = `<div class="panel empty" style="grid-column:1/-1">${emptyMsg}</div>`;
     return;
   }
-  grid.innerHTML = list.map(d => {
-    const freshBadge = d.is_recent_30m
-      ? `<span class="pill pill-up" style="font-size:10.5px"><span class="live-dot" style="margin-right:3px"></span>${esc(fmtAge(d.age_minutes))}</span>`
-      : `<span class="muted" style="font-size:11.5px">${esc(fmtAge(d.age_minutes))}</span>`;
-    const discordBtn = d.channel_url ? `<a class="discord-link" href="${esc(d.channel_url)}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()">Discord ↗</a>` : "";
-    return `<div class="deal-card ${d.is_recent_30m ? 'fresh' : ''}" onclick="openTradeDetail(${d.id})">
-      <div class="deal-top">
-        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><strong>@${esc(d.author)}</strong><span style="font-size:12px">${channelLinkHtml(d.channel, d.channel_url)}</span>${freshBadge}</div>
-        <div style="display:flex;gap:6px;align-items:center;flex-shrink:0"><span class="pill pill-up">+${fmtNum(d.adj_profit)}s adj</span><span class="pill pill-muted">${fmtNum(d.raw_profit,2,true)}s (${fmtNum(d.spread_pct,1,true)}%)</span></div>
-      </div>
-      <div class="deal-sides">
-        <div><div class="deal-side-lbl">You Receive (${demandPips(d.off_demand)})</div><div class="deal-side-val up">${esc(fmtSide(d.offering))}</div></div>
-        <div class="muted" style="font-size:16px">⇄</div>
-        <div><div class="deal-side-lbl">You Give</div><div class="deal-side-val">${esc(fmtSide(d.wanting))}</div></div>
-      </div>
-      <div style="display:flex;align-items:center;gap:8px">
-        <div class="deal-raw" style="flex:1" title="${esc(d.raw_content)}">${esc(d.raw_content)}</div>
-        ${discordBtn}
-        <button class="btn" onclick='event.stopPropagation();navigator.clipboard.writeText(${JSON.stringify("@" + d.author + ": " + d.raw_content)});toast("Copied deal")'>Copy</button>
-      </div>
-    </div>`;
-  }).join("");
+
+  if (STATE.dealsScope !== "recent" && (sortBy === "recent_best" || sortBy === "newest")) {
+    const fresh = list.filter(d => liveAgeMinutes(d.ts, d.age_minutes) <= 30.0);
+    const earlier = list.filter(d => liveAgeMinutes(d.ts, d.age_minutes) > 30.0);
+    let html = "";
+    if (fresh.length) {
+      html += `<div class="deals-divider fresh-hdr"><span class="live-dot" style="margin:0"></span>Fresh Deals · Last 30 Minutes (${fresh.length})</div>`;
+      html += fresh.map(renderDealCardHtml).join("");
+    }
+    if (earlier.length) {
+      html += `<div class="deals-divider">Earlier Deals · Older than 30m (${earlier.length})</div>`;
+      html += earlier.map(renderDealCardHtml).join("");
+    }
+    grid.innerHTML = html;
+    return;
+  }
+
+  grid.innerHTML = list.map(renderDealCardHtml).join("");
 }
 
 // ==================== Dedicated Trade Detail Page ====================
@@ -1824,8 +1868,13 @@ window.addEventListener("resize", () => {
   }
 });
 
-// Live expiry monitor (auto-locks immediately when a timed key reaches expires_at)
-setInterval(() => { if (DATA && LICENSE) updateLicenseUi(); }, 15000);
+// Live expiry monitor + live deal age refresh (auto-locks immediately when a timed key reaches expires_at)
+setInterval(() => {
+  if (!DATA) return;
+  if (LICENSE) updateLicenseUi();
+  renderHeader();
+  if (STATE.view === "deals") renderDeals();
+}, 15000);
 // Auto-refresh snapshot on GitHub Pages every 5 minutes (also enforces revocations!)
 setInterval(() => { if (DATA && location.protocol !== "file:") refreshVaultFromServer(); }, 300000);
 </script>
