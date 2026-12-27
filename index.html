@@ -1,0 +1,1860 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="color-scheme" content="dark" />
+<title>BSS Market — Live Values &amp; Deals</title>
+<style>
+  :root {
+    --bg: #080c14;
+    --rail: #0b101b;
+    --panel: #0f1624;
+    --card: #131c2e;
+    --hover: #182338;
+    --selected: #162a4a;
+    --border: rgba(148, 163, 184, 0.11);
+    --border-strong: rgba(148, 163, 184, 0.22);
+    --fg: #f1f5f9;
+    --fg-2: #cbd5e1;
+    --muted: #7c8ea6;
+    --accent: #38bdf8;
+    --accent-soft: rgba(56, 189, 248, 0.13);
+    --up: #4ade80;
+    --up-solid: #22c55e;
+    --up-soft: rgba(34, 197, 94, 0.13);
+    --down: #f87171;
+    --down-solid: #ef4444;
+    --down-soft: rgba(239, 68, 68, 0.13);
+    --amber: #fbbf24;
+    --amber-soft: rgba(245, 158, 11, 0.14);
+    --radius: 12px;
+    --font: "Segoe UI Variable", "Segoe UI", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+    --mono: "Cascadia Code", "JetBrains Mono", Consolas, monospace;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; background: var(--bg); color: var(--fg); font-family: var(--font); -webkit-font-smoothing: antialiased; overflow: hidden; }
+  button, input, select { font-family: inherit; color: inherit; }
+  ::-webkit-scrollbar { width: 7px; height: 7px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.18); border-radius: 99px; }
+  ::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.32); }
+  .hidden { display: none !important; }
+
+  /* Activation Key Gate */
+  .gate-screen {
+    position: fixed; inset: 0; z-index: 100;
+    background: radial-gradient(circle at 20% 15%, rgba(14, 165, 233, 0.14), transparent 45%),
+                radial-gradient(circle at 82% 85%, rgba(34, 197, 94, 0.10), transparent 45%),
+                var(--bg);
+    display: grid; place-items: center; padding: 20px;
+  }
+  .gate-card {
+    width: min(440px, 96vw);
+    background: rgba(15, 22, 36, 0.94);
+    border: 1px solid var(--border-strong);
+    border-radius: 16px;
+    padding: 28px 26px 24px;
+    box-shadow: 0 28px 70px rgba(0, 0, 0, 0.65);
+    display: flex; flex-direction: column; gap: 16px;
+  }
+  .gate-brand { display: flex; align-items: center; gap: 12px; }
+  .gate-icon {
+    width: 42px; height: 42px; border-radius: 12px; flex-shrink: 0;
+    background: linear-gradient(135deg, #0ea5e9, #22c55e);
+    display: grid; place-items: center;
+    box-shadow: 0 6px 20px rgba(14, 165, 233, 0.30);
+  }
+  .gate-title { font-size: 19px; font-weight: 800; letter-spacing: -0.02em; }
+  .gate-sub { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+  .gate-input {
+    width: 100%; background: #080e1a; color: var(--fg);
+    border: 1.5px solid var(--border-strong); border-radius: 10px;
+    padding: 12px 14px; font-family: var(--mono); font-size: 15px; font-weight: 700;
+    letter-spacing: 0.08em; text-transform: uppercase; outline: none; transition: border-color 0.15s;
+  }
+  .gate-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.14); }
+  .gate-btn {
+    width: 100%; padding: 11px 16px; border-radius: 10px; border: 1px solid #0ea5e9;
+    background: linear-gradient(135deg, #0284c7, #0ea5e9); color: #fff;
+    font-size: 14px; font-weight: 700; cursor: pointer; transition: filter 0.15s;
+  }
+  .gate-btn:hover { filter: brightness(1.08); }
+  .gate-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .gate-err {
+    padding: 10px 12px; border-radius: 9px; font-size: 12.5px; font-weight: 600;
+    background: var(--down-soft); border: 1px solid rgba(248, 113, 113, 0.35); color: #fca5a5;
+  }
+  .gate-meta {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 11.5px; color: var(--muted); padding-top: 10px; border-top: 1px solid var(--border);
+  }
+
+  /* App Shell */
+  .shell { display: grid; grid-template-columns: 224px 1fr; height: 100vh; }
+  @media (max-width: 860px) {
+    .shell { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+    aside.rail { flex-direction: row; align-items: center; padding: 10px 12px; gap: 10px; border-right: none; border-bottom: 1px solid var(--border); }
+    nav.nav { flex-direction: row; }
+    .rail-footer { margin-top: 0; margin-left: auto; flex-direction: row; align-items: center; }
+    .lic-card .lic-sub { display: none; }
+  }
+
+  aside.rail {
+    background: var(--rail); border-right: 1px solid var(--border);
+    display: flex; flex-direction: column; padding: 18px 12px 14px; gap: 16px; user-select: none;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; padding: 4px 8px 6px; }
+  .brand-icon {
+    width: 32px; height: 32px; border-radius: 9px; flex-shrink: 0;
+    background: linear-gradient(135deg, #0ea5e9, #22c55e);
+    display: grid; place-items: center; box-shadow: 0 4px 16px rgba(14, 165, 233, 0.25);
+  }
+  .brand-title { font-size: 15px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.15; }
+  .brand-sub { font-size: 11px; color: var(--muted); display: flex; align-items: center; gap: 5px; margin-top: 2px; }
+  .pulse { width: 6px; height: 6px; border-radius: 50%; background: var(--up-solid); box-shadow: 0 0 8px var(--up-solid); display: inline-block; }
+
+  nav.nav { display: flex; flex-direction: column; gap: 3px; }
+  .nav-btn {
+    display: flex; align-items: center; gap: 10px;
+    padding: 9px 11px; border-radius: 9px; border: 1px solid transparent;
+    background: transparent; color: var(--muted); font-size: 13.5px; font-weight: 600;
+    cursor: pointer; text-align: left; transition: all 0.14s ease;
+  }
+  .nav-btn svg { width: 17px; height: 17px; opacity: 0.78; flex-shrink: 0; }
+  .nav-btn:hover { background: rgba(255, 255, 255, 0.035); color: var(--fg); }
+  .nav-btn.active { background: var(--accent-soft); color: var(--fg); border-color: rgba(56, 189, 248, 0.24); }
+  .nav-btn.active svg { color: var(--accent); opacity: 1; }
+  .nav-badge { margin-left: auto; font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 99px; font-variant-numeric: tabular-nums; }
+  .nb-up { background: var(--up-soft); color: var(--up); }
+
+  .rail-footer { margin-top: auto; display: flex; flex-direction: column; gap: 8px; }
+  .lic-card {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+    padding: 11px 12px; display: flex; flex-direction: column; gap: 6px;
+  }
+  .lic-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 12px; font-weight: 700; }
+  .lic-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 120px; }
+  .lic-sub { font-size: 11px; color: var(--muted); line-height: 1.35; }
+
+  .main { display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+  .topbar {
+    height: 56px; flex-shrink: 0; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 0 22px; border-bottom: 1px solid var(--border); background: rgba(8, 12, 20, 0.85);
+  }
+  .top-left { display: flex; align-items: center; gap: 14px; }
+  .page-title { font-size: 16px; font-weight: 700; letter-spacing: -0.015em; }
+  .top-stats { display: flex; align-items: center; gap: 14px; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .top-stats strong { color: var(--fg); font-weight: 700; }
+  .top-right { display: flex; align-items: center; gap: 8px; }
+
+  .view { flex: 1; overflow: hidden; padding: 16px 22px 18px; display: none; flex-direction: column; gap: 14px; }
+  .view.active { display: flex; }
+
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 8px;
+    border: 1px solid var(--border-strong); background: var(--card); color: var(--fg);
+    font-size: 12.5px; font-weight: 600; cursor: pointer; transition: all 0.14s ease; white-space: nowrap;
+  }
+  .btn:hover { background: var(--hover); border-color: rgba(148,163,184,0.35); }
+  .btn-primary { background: #0284c7; border-color: #0ea5e9; color: #fff; }
+  .btn-primary:hover { background: #0369a1; }
+  .btn-ghost { background: transparent; border-color: transparent; color: var(--muted); }
+  .btn-ghost:hover { background: rgba(255,255,255,0.05); color: var(--fg); }
+
+  .input, .select {
+    background: var(--panel); color: var(--fg); border: 1px solid var(--border-strong);
+    border-radius: 8px; padding: 7px 11px; font-size: 13px; outline: none; transition: border-color 0.15s;
+  }
+  .input:focus, .select:focus { border-color: var(--accent); }
+  .input::placeholder { color: var(--muted); }
+
+  .seg { display: inline-flex; background: var(--panel); border: 1px solid var(--border); border-radius: 9px; padding: 3px; gap: 2px; flex-wrap: wrap; }
+  .seg button { border: none; background: transparent; color: var(--muted); font-size: 12px; font-weight: 600; padding: 5px 10px; border-radius: 6px; cursor: pointer; transition: all 0.12s; }
+  .seg button:hover { color: var(--fg); }
+  .seg button.active { background: var(--card); color: var(--fg); box-shadow: 0 1px 3px rgba(0,0,0,0.35); }
+
+  .panel { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); display: flex; flex-direction: column; overflow: hidden; }
+  .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .num { font-variant-numeric: tabular-nums; }
+  .up { color: var(--up); }
+  .down { color: var(--down); }
+  .amber { color: var(--amber); }
+  .muted { color: var(--muted); }
+
+  .pill { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 6px; font-size: 11.5px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .pill-up { background: var(--up-soft); color: var(--up); }
+  .pill-down { background: var(--down-soft); color: var(--down); }
+  .pill-amber { background: var(--amber-soft); color: var(--amber); }
+  .pill-blue { background: var(--accent-soft); color: var(--accent); }
+  .pill-muted { background: rgba(148,163,184,0.1); color: var(--muted); }
+
+  .tbl-scroll { flex: 1; overflow: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  thead th { position: sticky; top: 0; z-index: 2; background: #101828; color: var(--muted); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; padding: 10px 14px; text-align: left; border-bottom: 1px solid var(--border); }
+  tbody td { padding: 11px 14px; border-bottom: 1px solid rgba(148,163,184,0.06); vertical-align: middle; }
+  tbody tr { transition: background 0.1s; }
+  tbody tr:hover { background: var(--hover); }
+  tbody tr.selected { background: var(--selected) !important; box-shadow: inset 3px 0 0 var(--accent); }
+  .th-r, .td-r { text-align: right; }
+
+  .market-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(410px, 0.92fr) minmax(460px, 1.08fr); gap: 16px; }
+  @media (max-width: 1060px) { .market-grid { grid-template-columns: 1fr; overflow: auto; } }
+  .item-row-flex { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .item-ico { width: 30px; height: 30px; border-radius: 7px; flex-shrink: 0; background: rgba(148, 163, 184, 0.08); border: 1px solid var(--border); object-fit: contain; padding: 2px; }
+  .item-ico-lg { width: 42px; height: 42px; border-radius: 10px; padding: 3px; }
+  .item-monogram { width: 30px; height: 30px; border-radius: 7px; flex-shrink: 0; background: rgba(56, 189, 248, 0.12); border: 1px solid rgba(56, 189, 248, 0.22); color: var(--accent); font-size: 10.5px; font-weight: 800; display: grid; place-items: center; user-select: none; }
+  .item-monogram.item-ico-lg { width: 42px; height: 42px; border-radius: 10px; font-size: 13px; }
+  .item-name-cell { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .item-name-cell strong { font-size: 13.5px; font-weight: 600; color: var(--fg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .item-cat { font-size: 11px; color: var(--muted); text-transform: capitalize; }
+  .live-dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--up-solid); margin-right: 5px; vertical-align: middle; }
+  .dem-pips { display: inline-flex; gap: 2px; vertical-align: middle; margin-right: 6px; }
+  .dem-pip { width: 5px; height: 11px; border-radius: 2px; background: rgba(148,163,184,0.16); }
+  .dem-pip.on { background: var(--accent); }
+  .dem-pip.hot { background: var(--up-solid); }
+  .dem-pip.cold { background: var(--down-solid); }
+
+  .discord-link { display: inline-flex; align-items: center; gap: 4px; color: #93c5fd; text-decoration: none; font-size: 11.5px; font-weight: 600; padding: 2px 7px; border-radius: 6px; background: rgba(88, 101, 242, 0.18); border: 1px solid rgba(99, 102, 241, 0.35); transition: all 0.14s; white-space: nowrap; }
+  .discord-link:hover { background: rgba(88, 101, 242, 0.34); color: #fff; }
+  .channel-a { color: #93c5fd; text-decoration: none; font-weight: 600; }
+  .channel-a:hover { text-decoration: underline; color: #bfdbfe; }
+
+  .detail-wrap { padding: 18px 20px; display: flex; flex-direction: column; gap: 14px; height: 100%; overflow: hidden; }
+  .quote-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+  .quote-title { font-size: 20px; font-weight: 700; letter-spacing: -0.02em; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .quote-price-box { text-align: right; }
+  .quote-price { font-size: 24px; font-weight: 800; letter-spacing: -0.025em; font-variant-numeric: tabular-nums; line-height: 1.1; }
+  .quote-sub { font-size: 12px; color: var(--muted); margin-top: 4px; display: flex; gap: 8px; justify-content: flex-end; align-items: center; }
+
+  .metric-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .metric-tile { background: var(--card); border: 1px solid var(--border); border-radius: 9px; padding: 9px 11px; }
+  .metric-tile .ml { font-size: 10.5px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+  .metric-tile .mv { font-size: 14px; font-weight: 700; margin-top: 3px; font-variant-numeric: tabular-nums; }
+
+  .chart-card { background: #0a101c; border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; position: relative; }
+  .chart-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; gap: 8px; flex-wrap: wrap; }
+  .chart-legend { font-size: 11px; color: var(--muted); display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  .legend-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; vertical-align: middle; }
+  .sub-chart { background: #070c16; border: 1px solid rgba(148,163,184,0.09); border-radius: 9px; padding: 8px 10px; position: relative; }
+  .sc-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; font-size: 11.5px; font-weight: 700; gap: 8px; flex-wrap: wrap; }
+  .chart-svg { width: 100%; height: 210px; display: block; overflow: visible; cursor: grab; user-select: none; touch-action: none; }
+  .chart-svg.dragging { cursor: grabbing; }
+  .chart-ctrls { display: inline-flex; align-items: center; gap: 3px; background: rgba(15, 23, 42, 0.85); border: 1px solid var(--border-strong); border-radius: 7px; padding: 2px; }
+  .chart-ctrls button { border: none; background: transparent; color: var(--fg-2); font-size: 11px; font-weight: 700; padding: 2px 6px; border-radius: 5px; cursor: pointer; line-height: 1.2; font-variant-numeric: tabular-nums; }
+  .chart-ctrls button:hover { background: var(--hover); color: #fff; }
+  .chart-ctrls button.zoomed { color: var(--accent); background: var(--accent-soft); }
+  .chart-tip { position: absolute; pointer-events: none; display: none; background: rgba(15, 23, 42, 0.96); border: 1px solid rgba(56,189,248,0.45); border-radius: 8px; padding: 6px 9px; font-size: 11px; line-height: 1.38; box-shadow: 0 8px 24px rgba(0,0,0,0.5); z-index: 10; white-space: nowrap; }
+
+  .flow-bar { height: 7px; border-radius: 99px; overflow: hidden; display: flex; background: rgba(148,163,184,0.12); margin-top: 8px; }
+  .flow-b { background: var(--up-solid); }
+  .flow-s { background: var(--down-solid); }
+  .subtabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border); }
+  .subtab { background: transparent; border: none; border-bottom: 2px solid transparent; color: var(--muted); font-size: 12.5px; font-weight: 600; padding: 7px 12px; cursor: pointer; }
+  .subtab:hover { color: var(--fg); }
+  .subtab.active { color: var(--accent); border-bottom-color: var(--accent); }
+  .subbody { flex: 1; min-height: 0; overflow: auto; }
+
+  .tier-ladder { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+  .tier-pill { background: var(--card); border: 1px solid var(--border); border-radius: 9px; padding: 7px 8px; cursor: pointer; text-align: left; transition: all 0.14s ease; display: flex; flex-direction: column; gap: 2px; }
+  .tier-pill:hover { border-color: var(--border-strong); background: var(--hover); }
+  .tier-pill.active { background: var(--selected); border-color: var(--accent); box-shadow: 0 0 0 1px rgba(56,189,248,0.25); }
+  .tp-lbl { font-size: 10px; color: var(--muted); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tp-val { font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; display: flex; align-items: center; gap: 4px; }
+  .bq-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 10px; }
+  .bq-tile { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 9px 11px; font-size: 12px; }
+  .bq-tile .bt-lbl { color: var(--muted); font-size: 11px; }
+  .bq-tile .bt-val { font-weight: 700; margin-top: 2px; font-variant-numeric: tabular-nums; }
+
+  .deals-list { flex: 1; overflow: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(410px, 1fr)); gap: 12px; align-content: start; padding: 2px; }
+  .deal-card { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; transition: border-color 0.15s, transform 0.15s; cursor: pointer; }
+  .deal-card.fresh { border-color: rgba(34, 197, 94, 0.34); background: linear-gradient(180deg, rgba(34, 197, 94, 0.055), transparent 52%), var(--panel); }
+  .deal-card:hover { border-color: rgba(74, 222, 128, 0.48); transform: translateY(-1px); }
+  .deal-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .deal-sides { display: grid; grid-template-columns: 1fr auto 1fr; gap: 10px; align-items: center; background: var(--card); border-radius: 9px; padding: 10px 12px; }
+  .deal-side-lbl { font-size: 10px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); margin-bottom: 3px; }
+  .deal-side-val { font-size: 13px; font-weight: 600; line-height: 1.35; }
+  .deal-raw { font-family: var(--mono); font-size: 11.5px; color: var(--muted); background: #0a101c; border-radius: 7px; padding: 7px 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  .td-scroll { flex: 1; overflow: auto; display: flex; flex-direction: column; gap: 14px; padding-right: 4px; }
+  .td-head-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 13px 16px; }
+  .td-top-grid { display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 14px; }
+  @media (max-width: 1080px) { .td-top-grid { grid-template-columns: 1fr; } }
+  .td-card { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 15px 17px; display: flex; flex-direction: column; gap: 11px; }
+  .td-sec-title { font-size: 11.5px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .td-msg-box { font-family: var(--mono); font-size: 13px; line-height: 1.55; color: var(--fg); background: #080e1a; border: 1px solid var(--border-strong); border-radius: 9px; padding: 12px 14px; white-space: pre-wrap; word-break: break-word; }
+  .td-sides-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .td-side-col { display: flex; flex-direction: column; gap: 6px; }
+  .td-item-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 10px; border-radius: 8px; background: var(--card); border: 1px solid var(--border); }
+  .td-tabs-strip { display: flex; gap: 8px; flex-wrap: wrap; }
+  .td-item-tab { display: flex; align-items: center; gap: 9px; padding: 8px 12px; border-radius: 10px; background: var(--card); border: 1px solid var(--border); cursor: pointer; transition: all 0.14s; text-align: left; }
+  .td-item-tab:hover { border-color: var(--border-strong); background: var(--hover); }
+  .td-item-tab.active { background: var(--selected); border-color: var(--accent); box-shadow: 0 0 0 1px rgba(56,189,248,0.25); }
+  .td-hist-grid { display: grid; grid-template-columns: 1.25fr 0.75fr; gap: 12px; }
+  @media (max-width: 1080px) { .td-hist-grid { grid-template-columns: 1fr; } }
+  .td-sub-panel { background: #0a101c; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; display: flex; flex-direction: column; max-height: 310px; }
+  .td-sub-head { padding: 9px 12px; border-bottom: 1px solid var(--border); font-size: 12px; font-weight: 700; color: var(--fg-2); }
+  .clickable-row { cursor: pointer; }
+  .empty { padding: 36px 20px; text-align: center; color: var(--muted); font-size: 13px; }
+  .toast { position: fixed; right: 20px; bottom: 20px; z-index: 60; background: #132238; border: 1px solid rgba(56,189,248,0.4); color: var(--fg); padding: 10px 16px; border-radius: 10px; font-size: 13px; font-weight: 600; box-shadow: 0 12px 32px rgba(0,0,0,0.5); opacity: 0; transform: translateY(10px); transition: all 0.2s ease; pointer-events: none; }
+  .toast.show { opacity: 1; transform: translateY(0); }
+</style>
+</head>
+<body>
+
+<!-- Activation Key Gate -->
+<div class="gate-screen" id="gateScreen">
+  <div class="gate-card">
+    <div class="gate-brand">
+      <div class="gate-icon">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0 3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
+      </div>
+      <div>
+        <div class="gate-title">BSS Market — Private Access</div>
+        <div class="gate-sub">Enter your activation key to unlock live values, charts &amp; deals.</div>
+      </div>
+    </div>
+
+    <div id="gateErr" class="gate-err hidden"></div>
+
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <label for="gateKeyInput" style="font-size:12px;font-weight:700;color:var(--fg-2)">Activation Key</label>
+      <input id="gateKeyInput" class="gate-input" type="text" autocomplete="off" spellcheck="false" placeholder="BSS-XXXX-XXXX-XXXX" />
+      <label style="display:flex;align-items:center;gap:7px;font-size:12.5px;color:var(--muted);cursor:pointer;margin-top:2px">
+        <input type="checkbox" id="gateRemember" checked /> Remember key on this browser
+      </label>
+    </div>
+
+    <button class="gate-btn" id="gateUnlockBtn" onclick="attemptUnlock()">Unlock Market</button>
+
+    <div class="gate-meta">
+      <span id="gateVaultStatus">Encrypted snapshot ready</span>
+      <span id="gateUpdatedAt"></span>
+    </div>
+  </div>
+</div>
+
+<!-- Clean Public App Shell -->
+<div class="shell hidden" id="appShell">
+  <aside class="rail">
+    <div class="brand">
+      <div class="brand-icon">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>
+      </div>
+      <div>
+        <div class="brand-title">BSS Market</div>
+        <div class="brand-sub"><span class="pulse"></span><span id="syncText">Live snapshot</span></div>
+      </div>
+    </div>
+
+    <nav class="nav">
+      <button class="nav-btn active" data-view="market">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+        <span>Market</span>
+      </button>
+      <button class="nav-btn" data-view="feed">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h10"/></svg>
+        <span>Live Feed</span>
+        <span class="nav-badge pill-muted" id="navTradesCount">0</span>
+      </button>
+      <button class="nav-btn" data-view="deals">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v10"/><path d="M15 9.5a2.5 2.5 0 0 0-5 0c0 2 5 1.5 5 3.5a2.5 2.5 0 0 1-5 0"/></svg>
+        <span>Deals</span>
+        <span class="nav-badge nb-up" id="navDealsCount">0</span>
+      </button>
+    </nav>
+
+    <div class="rail-footer">
+      <div class="lic-card" id="licCard">
+        <div class="lic-head">
+          <span class="lic-name" id="licLabel">Member</span>
+          <span class="pill pill-up" id="licRemaining">Active</span>
+        </div>
+        <div class="lic-sub" id="licSnapshotTime">Updated —</div>
+        <button class="btn" style="width:100%;justify-content:center;padding:6px 10px;font-size:12px" id="btnSignOut" onclick="signOutKey()">Lock / Switch Key</button>
+      </div>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div class="top-left">
+        <div class="page-title" id="topTitle">Market Values &amp; Demand</div>
+        <div class="top-stats" id="topStats"></div>
+      </div>
+      <div class="top-right">
+        <button class="btn btn-ghost" onclick="refreshVaultFromServer()" title="Check for latest published snapshot">↻ Refresh</button>
+      </div>
+    </header>
+
+    <!-- VIEW 1: MARKET -->
+    <section class="view active" id="view-market">
+      <div class="toolbar">
+        <input class="input" id="mSearch" type="text" placeholder="Search items... (/)" style="width:180px" />
+        <div class="seg" id="mCatSeg">
+          <button class="active" data-cat="all">All</button>
+          <button data-cat="star_sign">Star Signs</button>
+          <button data-cat="voucher">Vouchers</button>
+          <button data-cat="cub_skin">Cubs</button>
+          <button data-cat="hive_skin">Hives</button>
+          <button data-cat="sticker">Stickers</button>
+          <button data-cat="beequip">Beequips</button>
+        </div>
+        <select class="select" id="mSort">
+          <option value="flow">Sort: Most Active</option>
+          <option value="value">Sort: Highest Value</option>
+          <option value="demand">Sort: Highest Demand</option>
+          <option value="change">Sort: Biggest Movers</option>
+        </select>
+        <label style="display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted);cursor:pointer;margin-left:4px">
+          <input type="checkbox" id="mActiveOnly" /> Active only
+        </label>
+        <label style="display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted);cursor:pointer;margin-left:4px">
+          <input type="checkbox" id="mExpandTiers" /> Expand Beequip tiers
+        </label>
+      </div>
+
+      <div class="market-grid">
+        <div class="panel">
+          <div class="tbl-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Item</th>
+                  <th class="th-r">Live Price</th>
+                  <th class="th-r">Change</th>
+                  <th>Demand &amp; Flow</th>
+                </tr>
+              </thead>
+              <tbody id="marketBody"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="detail-wrap" id="itemTerminal">
+            <div class="empty">Select any item to view live price &amp; demand charts, related trades, and history.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 2: LIVE FEED -->
+    <section class="view" id="view-feed">
+      <div class="toolbar">
+        <input class="input" id="fSearch" type="text" placeholder="Filter by trader, item, or message..." style="width:280px" />
+        <div class="seg" id="fViewSeg">
+          <button class="active" data-v="all">All</button>
+          <button data-v="direct">Direct</button>
+          <button data-v="deals">Deals</button>
+          <button data-v="listings">Listings</button>
+          <button data-v="outliers">Outliers</button>
+        </div>
+      </div>
+      <div class="panel" style="flex:1;min-height:0">
+        <div class="tbl-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th style="width:78px">Time</th>
+                <th style="width:110px">Channel</th>
+                <th style="width:130px">Trader</th>
+                <th>Offering (Receive)</th>
+                <th>Wanting (Give)</th>
+                <th class="th-r" style="width:118px">Values (s)</th>
+                <th class="th-r" style="width:92px">Adj Profit</th>
+                <th style="width:86px">Status</th>
+              </tr>
+            </thead>
+            <tbody id="feedBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 3: DEALS -->
+    <section class="view" id="view-deals">
+      <div class="toolbar">
+        <div class="seg" id="dScopeSeg">
+          <button class="active" data-scope="all" id="dScopeAllBtn">All Deals</button>
+          <button data-scope="recent" id="dScopeRecentBtn">Last 30m</button>
+        </div>
+        <select class="select" id="dSort">
+          <option value="best">Sort: Best (Adj Profit)</option>
+          <option value="recent_best">Sort: Recent 30m + Best</option>
+          <option value="newest">Sort: Newest First</option>
+          <option value="raw_profit">Sort: Raw Profit (s)</option>
+          <option value="spread_pct">Sort: % Profit (ROI)</option>
+          <option value="demand">Sort: Highest Demand</option>
+        </select>
+        <span class="muted" style="font-size:12.5px">Min (s)</span>
+        <input class="input" id="dMinSigns" value="0.15" style="width:66px" />
+        <span class="muted" style="font-size:12.5px">Min %</span>
+        <input class="input" id="dMinPct" value="2.0" style="width:60px" />
+        <span class="muted" style="font-size:12.5px">Dem</span>
+        <input class="input" id="dMinDem" value="1.0" style="width:56px" />
+        <label style="display:flex;align-items:center;gap:5px;font-size:12.5px;color:var(--muted);cursor:pointer">
+          <input type="checkbox" id="dAdj" checked /> Adj
+        </label>
+        <label style="display:flex;align-items:center;gap:5px;font-size:12.5px;color:var(--muted);cursor:pointer">
+          <input type="checkbox" id="dHideAdds" checked /> Hide +adds
+        </label>
+        <button class="btn btn-primary" onclick="renderDeals()">Apply</button>
+      </div>
+      <div class="deals-list" id="dealsGrid"></div>
+    </section>
+
+    <!-- VIEW 4: DEDICATED TRADE DETAIL PAGE -->
+    <section class="view" id="view-trade">
+      <div class="td-scroll" id="tradeDetailRoot">
+        <div class="empty">Click any trade in Live Feed, Deals, or Market Related Trades to inspect its exact message and relevant item trading history.</div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ==================== Pure-JS SHA-256 / HMAC-SHA256 / PBKDF2-SHA256 / SHA256-CTR-EtM ====================
+// Matches bss_tracker/access_keys.py byte-for-byte; runs on https://, http://, AND file:// with zero deps.
+const BSS_CRYPTO = (() => {
+  const K = new Uint32Array([
+    0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+    0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+    0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+    0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+    0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+    0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+    0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+    0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2
+  ]);
+  const W = new Uint32Array(64);
+  const ENC = new TextEncoder();
+  const DEC = new TextDecoder();
+
+  function sha256(msg) {
+    const len = msg.length;
+    const paddedLen = (((len + 9 + 63) >> 6) << 6);
+    const buf = new Uint8Array(paddedLen);
+    buf.set(msg);
+    buf[len] = 0x80;
+    const hiBits = Math.floor(len / 0x20000000);
+    const loBits = (len << 3) >>> 0;
+    buf[paddedLen - 8] = (hiBits >>> 24) & 0xff;
+    buf[paddedLen - 7] = (hiBits >>> 16) & 0xff;
+    buf[paddedLen - 6] = (hiBits >>> 8) & 0xff;
+    buf[paddedLen - 5] = hiBits & 0xff;
+    buf[paddedLen - 4] = (loBits >>> 24) & 0xff;
+    buf[paddedLen - 3] = (loBits >>> 16) & 0xff;
+    buf[paddedLen - 2] = (loBits >>> 8) & 0xff;
+    buf[paddedLen - 1] = loBits & 0xff;
+
+    let h0=0x6a09e667, h1=0xbb67ae85, h2=0x3c6ef372, h3=0xa54ff53a;
+    let h4=0x510e527f, h5=0x9b05688c, h6=0x1f83d9ab, h7=0x5be0cd19;
+
+    for (let off = 0; off < paddedLen; off += 64) {
+      for (let i = 0; i < 16; i++) {
+        const j = off + (i << 2);
+        W[i] = ((buf[j] << 24) | (buf[j+1] << 16) | (buf[j+2] << 8) | buf[j+3]) >>> 0;
+      }
+      for (let i = 16; i < 64; i++) {
+        const x0 = W[i - 15], x1 = W[i - 2];
+        const s0 = ((x0 >>> 7) | (x0 << 25)) ^ ((x0 >>> 18) | (x0 << 14)) ^ (x0 >>> 3);
+        const s1 = ((x1 >>> 17) | (x1 << 15)) ^ ((x1 >>> 19) | (x1 << 13)) ^ (x1 >>> 10);
+        W[i] = (W[i - 16] + s0 + W[i - 7] + s1) >>> 0;
+      }
+      let a=h0, b=h1, c=h2, d=h3, e=h4, f=h5, g=h6, h=h7;
+      for (let i = 0; i < 64; i++) {
+        const S1 = ((e >>> 6) | (e << 26)) ^ ((e >>> 11) | (e << 21)) ^ ((e >>> 25) | (e << 7));
+        const ch = (e & f) ^ ((~e) & g);
+        const t1 = (h + S1 + ch + K[i] + W[i]) >>> 0;
+        const S0 = ((a >>> 2) | (a << 30)) ^ ((a >>> 13) | (a << 19)) ^ ((a >>> 22) | (a << 10));
+        const maj = (a & b) ^ (a & c) ^ (b & c);
+        const t2 = (S0 + maj) >>> 0;
+        h = g; g = f; f = e; e = (d + t1) >>> 0;
+        d = c; c = b; b = a; a = (t1 + t2) >>> 0;
+      }
+      h0=(h0+a)>>>0; h1=(h1+b)>>>0; h2=(h2+c)>>>0; h3=(h3+d)>>>0;
+      h4=(h4+e)>>>0; h5=(h5+f)>>>0; h6=(h6+g)>>>0; h7=(h7+h)>>>0;
+    }
+    const out = new Uint8Array(32);
+    const hs = [h0, h1, h2, h3, h4, h5, h6, h7];
+    for (let i = 0; i < 8; i++) {
+      out[i*4]   = (hs[i] >>> 24) & 0xff;
+      out[i*4+1] = (hs[i] >>> 16) & 0xff;
+      out[i*4+2] = (hs[i] >>> 8) & 0xff;
+      out[i*4+3] = hs[i] & 0xff;
+    }
+    return out;
+  }
+
+  function concatBytes(...parts) {
+    let total = 0;
+    for (const p of parts) total += p.length;
+    const out = new Uint8Array(total);
+    let off = 0;
+    for (const p of parts) { out.set(p, off); off += p.length; }
+    return out;
+  }
+
+  function hmacSha256(key, msg) {
+    let k = key.length > 64 ? sha256(key) : key;
+    const ipad = new Uint8Array(64 + msg.length);
+    const opad = new Uint8Array(64 + 32);
+    for (let i = 0; i < 64; i++) {
+      const kb = i < k.length ? k[i] : 0;
+      ipad[i] = kb ^ 0x36;
+      opad[i] = kb ^ 0x5c;
+    }
+    ipad.set(msg, 64);
+    opad.set(sha256(ipad), 64);
+    return sha256(opad);
+  }
+
+  function pbkdf2Sha256(passBytes, saltBytes, iterations) {
+    let k = passBytes.length > 64 ? sha256(passBytes) : passBytes;
+    const ipadBase = new Uint8Array(64);
+    const opadBase = new Uint8Array(64);
+    for (let i = 0; i < 64; i++) {
+      const kb = i < k.length ? k[i] : 0;
+      ipadBase[i] = kb ^ 0x36;
+      opadBase[i] = kb ^ 0x5c;
+    }
+    const firstIn = new Uint8Array(64 + saltBytes.length + 4);
+    firstIn.set(ipadBase, 0);
+    firstIn.set(saltBytes, 64);
+    firstIn[64 + saltBytes.length + 3] = 1;
+    const outBuf = new Uint8Array(96);
+    outBuf.set(opadBase, 0);
+    outBuf.set(sha256(firstIn), 64);
+    let u = sha256(outBuf);
+    const t = new Uint8Array(u);
+    const iterIn = new Uint8Array(96);
+    iterIn.set(ipadBase, 0);
+    for (let i = 1; i < iterations; i++) {
+      iterIn.set(u, 64);
+      outBuf.set(sha256(iterIn), 64);
+      u = sha256(outBuf);
+      for (let j = 0; j < 32; j++) t[j] ^= u[j];
+    }
+    return t;
+  }
+
+  function b64ToBytes(b64) {
+    const bin = atob(b64);
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+
+  function bytesToHex(arr) {
+    let s = "";
+    for (let i = 0; i < arr.length; i++) s += arr[i].toString(16).padStart(2, "0");
+    return s;
+  }
+
+  function ctEqual(a, b) {
+    if (a.length !== b.length) return false;
+    let d = 0;
+    for (let i = 0; i < a.length; i++) d |= (a[i] ^ b[i]);
+    return d === 0;
+  }
+
+  function decryptEtm(key32, box) {
+    const kEnc = hmacSha256(key32, ENC.encode("bss-enc-v1"));
+    const kMac = hmacSha256(key32, ENC.encode("bss-mac-v1"));
+    const nonce = b64ToBytes(box.n);
+    const ct = b64ToBytes(box.c);
+    const tag = b64ToBytes(box.t);
+    const expected = hmacSha256(kMac, concatBytes(nonce, ct));
+    if (!ctEqual(tag, expected)) throw new Error("Invalid key or corrupted vault.");
+
+    const out = new Uint8Array(ct.length);
+    const ctrIn = new Uint8Array(32 + nonce.length + 4);
+    ctrIn.set(kEnc, 0);
+    ctrIn.set(nonce, 32);
+    const blocks = Math.ceil(ct.length / 32);
+    let off = 0;
+    for (let c = 0; c < blocks; c++) {
+      const p = 32 + nonce.length;
+      ctrIn[p]     = (c >>> 24) & 0xff;
+      ctrIn[p + 1] = (c >>> 16) & 0xff;
+      ctrIn[p + 2] = (c >>> 8) & 0xff;
+      ctrIn[p + 3] = c & 0xff;
+      const ks = sha256(ctrIn);
+      const end = Math.min(32, ct.length - off);
+      for (let j = 0; j < end; j++) out[off + j] = ct[off + j] ^ ks[j];
+      off += end;
+    }
+    return out;
+  }
+
+  function normalizeKey(raw) {
+    return String(raw || "").trim().toUpperCase().replace(/\s+/g, "");
+  }
+
+  function unlockVault(vaultDoc, rawKey) {
+    const norm = normalizeKey(rawKey);
+    if (!norm) throw new Error("Please enter an activation key.");
+    const slots = vaultDoc.slots || [];
+    if (!slots.length) throw new Error("No active activation keys are enabled in this published vault yet.");
+    const iters = Number(vaultDoc.iter || 4000);
+    const passBytes = ENC.encode(norm);
+    const slotPrefix = ENC.encode("bss-slot-v1:");
+
+    for (const slot of slots) {
+      const salt = b64ToBytes(slot.s);
+      const kek = pbkdf2Sha256(passBytes, salt, iters);
+      const sid = bytesToHex(sha256(concatBytes(slotPrefix, kek))).slice(0, 24);
+      if (sid !== slot.sid) continue;
+
+      const envJson = DEC.decode(decryptEtm(kek, slot.w));
+      const meta = JSON.parse(envJson);
+      if (meta.expires_at) {
+        const expMs = Date.parse(meta.expires_at);
+        if (isFinite(expMs) && Date.now() >= expMs) {
+          throw new Error(`This activation key expired on ${new Date(expMs).toLocaleString()}.`);
+        }
+      }
+      const dek = b64ToBytes(meta.dek);
+      const snapJson = DEC.decode(decryptEtm(dek, vaultDoc.vault));
+      const snapshot = JSON.parse(snapJson);
+      delete meta.dek;
+      return { snapshot, license: meta };
+    }
+    throw new Error("Invalid, paused, or revoked activation key.");
+  }
+
+  return { unlockVault, normalizeKey };
+})();
+
+// ==================== App State & Helpers ====================
+const STORAGE_KEY = "bss_market_activation_key_v1";
+const REQUIRE_KEY = true;
+let VAULT = null;
+let DATA = null;
+let LICENSE = null;
+let ACTIVE_RAW_KEY = "";
+
+const STATE = {
+  view: "market",
+  cat: "all",
+  feedView: "all",
+  dealsScope: "all",
+  dealsSort: "best",
+  selectedItemId: null,
+  tradeDetailOfferId: null,
+  tradeDetailItemIdx: 0,
+  tradeNavStack: [],
+  chartMode: "prices",
+  subTab: "trades",
+  itemsById: {},
+  offersById: {},
+};
+
+const TITLES = {
+  market: "Market Values & Demand",
+  feed: "Live Trade Feed",
+  deals: "Profitable Deals",
+  trade: "Trade Details & Item History",
+};
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, m => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
+const fmtNum = (v, d=2, signed=false) => (v === null || v === undefined) ? "—" : ((signed && Number(v) > 0 ? "+" : "") + Number(v).toFixed(d));
+const fmtTime = (iso) => { try { return new Date(iso).toLocaleTimeString([], {hour:"numeric", minute:"2-digit"}); } catch { return "—"; } };
+const fmtShortDate = (iso) => { try { return new Date(iso).toLocaleString([], {month:"numeric", day:"numeric", hour:"numeric", minute:"2-digit"}); } catch { return iso || ""; } };
+const fmtAge = (m) => {
+  if (m === null || m === undefined || !isFinite(m)) return "";
+  if (m < 1) return "just now";
+  if (m < 60) return `${Math.round(m)}m ago`;
+  const h = m / 60;
+  if (h < 24) return `${h.toFixed(h < 10 ? 1 : 0)}h ago`;
+  return `${Math.round(h / 24)}d ago`;
+};
+
+function fmtRemaining(expIso) {
+  if (!expIso) return { text: "Lifetime", cls: "pill-up", expired: false };
+  const ms = Date.parse(expIso) - Date.now();
+  if (!isFinite(ms)) return { text: "Active", cls: "pill-up", expired: false };
+  if (ms <= 0) return { text: "Expired", cls: "pill-down", expired: true };
+  const sec = ms / 1000;
+  if (sec < 3600) return { text: `${Math.max(1, Math.floor(sec / 60))}m left`, cls: "pill-amber", expired: false };
+  if (sec < 86400) {
+    const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60);
+    return { text: `${h}h ${m}m left`, cls: sec < 21600 ? "pill-amber" : "pill-up", expired: false };
+  }
+  const d = Math.floor(sec / 86400), h = Math.floor((sec % 86400) / 3600);
+  return { text: `${d}d ${h}h left`, cls: "pill-up", expired: false };
+}
+
+function toast(msg) {
+  const el = $("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(() => el.classList.remove("show"), 3000);
+}
+
+function itemIconHtml(it, extraCls="") {
+  if (it && it.icon_url) {
+    return `<img class="item-ico ${extraCls}" src="${esc(it.icon_url)}" alt="" loading="lazy" onerror="this.style.display='none'" />`;
+  }
+  const words = String((it && it.name) || "?").split(/\s+/).filter(Boolean);
+  const mono = words.length >= 2 ? (words[0][0] + words[1][0]).toUpperCase() : String((it && it.name) || "?").slice(0, 2).toUpperCase();
+  return `<span class="item-monogram ${extraCls}">${esc(mono)}</span>`;
+}
+
+function channelLinkHtml(ch, url) {
+  if (url) return `<a class="channel-a" href="${esc(url)}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" title="Open Discord channel">${esc(ch)} ↗</a>`;
+  return `<span class="muted">${esc(ch)}</span>`;
+}
+
+function fmtSide(items) {
+  if (!items || !items.length) return "—";
+  return items.map(x => {
+    const q = x.qty && x.qty !== 1 ? `${Number.isInteger(x.qty) ? x.qty : x.qty}x ` : "";
+    const nm = x.canonical_name || x.raw_name || "?";
+    if (x.is_adds) return nm.toLowerCase().includes("sign") ? nm : `+${nm}`;
+    const bq = x.beequip_meta && x.beequip_meta.label ? ` [${x.beequip_meta.label}]` : "";
+    return `${q}${nm}${bq}`;
+  }).join(", ");
+}
+
+function demandPips(score) {
+  const s = Number(score || 0);
+  const n = Math.max(0, Math.min(5, Math.round(s)));
+  const cls = s >= 3.6 ? "hot" : (s <= 1.4 ? "cold" : "on");
+  let html = `<span class="dem-pips">`;
+  for (let i = 0; i < 5; i++) html += `<span class="dem-pip ${i < n ? cls : ""}"></span>`;
+  return html + `</span><span class="num">${s.toFixed(1)}</span>`;
+}
+
+// ==================== Gate / License Lifecycle ====================
+function showGateError(msg) {
+  const el = $("gateErr");
+  if (!msg) { el.classList.add("hidden"); el.textContent = ""; return; }
+  el.textContent = msg;
+  el.classList.remove("hidden");
+}
+
+function lockDashboard(reason="") {
+  DATA = null;
+  LICENSE = null;
+  ACTIVE_RAW_KEY = "";
+  $("appShell").classList.add("hidden");
+  $("gateScreen").classList.remove("hidden");
+  if (reason) showGateError(reason);
+  setTimeout(() => $("gateKeyInput").focus(), 40);
+}
+
+function signOutKey() {
+  try { localStorage.removeItem(STORAGE_KEY); } catch {}
+  $("gateKeyInput").value = "";
+  showGateError("");
+  lockDashboard("");
+}
+
+function updateLicenseUi() {
+  if (!LICENSE) {
+    $("licLabel").textContent = "Public Snapshot";
+    $("licRemaining").textContent = "Open";
+    $("licRemaining").className = "pill pill-blue";
+    $("btnSignOut").classList.add("hidden");
+    return;
+  }
+  $("btnSignOut").classList.remove("hidden");
+  $("licLabel").textContent = LICENSE.label || "Member";
+  const rem = fmtRemaining(LICENSE.expires_at);
+  $("licRemaining").textContent = rem.text;
+  $("licRemaining").className = "pill " + rem.cls;
+  if (rem.expired) {
+    try { localStorage.removeItem(STORAGE_KEY); } catch {}
+    lockDashboard(`Your activation key expired at ${new Date(LICENSE.expires_at).toLocaleString()}. Ask the owner for a renewed key.`);
+  }
+}
+
+function bootUnlocked(snapshot, license, rawKey="") {
+  DATA = snapshot;
+  LICENSE = license;
+  ACTIVE_RAW_KEY = rawKey;
+  STATE.itemsById = {};
+  (DATA.items || []).forEach(it => { STATE.itemsById[it.id] = it; });
+  STATE.offersById = {};
+  (DATA.recent_offers || []).forEach(o => { STATE.offersById[o.id] = o; });
+  (DATA.deals || []).forEach(d => { STATE.offersById[d.id] = d; });
+
+  $("gateScreen").classList.add("hidden");
+  $("appShell").classList.remove("hidden");
+  renderHeader();
+  updateLicenseUi();
+  renderMarket();
+  renderFeed();
+  renderDeals();
+  if (STATE.view === "trade" && STATE.tradeDetailOfferId) renderTradeDetail();
+}
+
+function attemptUnlock(explicitKey=null) {
+  const key = explicitKey !== null ? explicitKey : $("gateKeyInput").value;
+  if (!VAULT) { showGateError("Encrypted market vault not loaded yet."); return; }
+  showGateError("");
+  const btn = $("gateUnlockBtn");
+  btn.disabled = true;
+  btn.textContent = "Verifying key...";
+  setTimeout(() => {
+    try {
+      const { snapshot, license } = BSS_CRYPTO.unlockVault(VAULT, key);
+      const norm = BSS_CRYPTO.normalizeKey(key);
+      if ($("gateRemember").checked) {
+        try { localStorage.setItem(STORAGE_KEY, norm); } catch {}
+      } else {
+        try { localStorage.removeItem(STORAGE_KEY); } catch {}
+      }
+      bootUnlocked(snapshot, license, norm);
+    } catch (err) {
+      if (explicitKey !== null) {
+        try { localStorage.removeItem(STORAGE_KEY); } catch {}
+      }
+      showGateError(err.message || "Invalid activation key.");
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Unlock Market";
+    }
+  }, 15);
+}
+
+async function refreshVaultFromServer() {
+  if (location.protocol === "file:") { toast("Snapshot is loaded from local file"); return; }
+  try {
+    if (REQUIRE_KEY) {
+      const res = await fetch("./market_vault.json?ts=" + Date.now());
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      VAULT = await res.json();
+      updateGateMeta();
+      if (ACTIVE_RAW_KEY) {
+        const { snapshot, license } = BSS_CRYPTO.unlockVault(VAULT, ACTIVE_RAW_KEY);
+        bootUnlocked(snapshot, license, ACTIVE_RAW_KEY);
+        toast("Refreshed live snapshot");
+      }
+    } else {
+      const res = await fetch("./market_data.json?ts=" + Date.now());
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      bootUnlocked(await res.json(), null, "");
+      toast("Refreshed live snapshot");
+    }
+  } catch (err) {
+    if (REQUIRE_KEY && ACTIVE_RAW_KEY) {
+      try { localStorage.removeItem(STORAGE_KEY); } catch {}
+      lockDashboard(err.message || "Access key is no longer active.");
+    } else {
+      toast("Refresh failed: " + err.message);
+    }
+  }
+}
+
+function updateGateMeta() {
+  if (!VAULT) return;
+  const cnt = Number(VAULT.active_key_count || 0);
+  $("gateVaultStatus").textContent = cnt > 0 ? `Encrypted · ${cnt} active key${cnt===1?'':'s'}` : "Locked · No active keys issued";
+  $("gateUpdatedAt").textContent = VAULT.generated_at ? ("Snapshot " + fmtShortDate(VAULT.generated_at)) : "";
+}
+
+// ==================== Navigation & Header ====================
+function switchView(v) {
+  STATE.view = v;
+  $("topTitle").textContent = TITLES[v] || v;
+  document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.view === v));
+  document.querySelectorAll(".view").forEach(s => s.classList.toggle("active", s.id === `view-${v}`));
+  if (v === "market") renderMarket();
+  else if (v === "feed") renderFeed();
+  else if (v === "deals") renderDeals();
+}
+
+function renderHeader() {
+  if (!DATA) return;
+  const s = DATA.stats || {};
+  const recentDeals = s.deals_recent_30m !== undefined ? s.deals_recent_30m : (s.deals_count || 0);
+  const totalDeals = s.deals_total !== undefined ? s.deals_total : recentDeals;
+  $("syncText").textContent = "Updated " + fmtTime(DATA.generated_at);
+  $("licSnapshotTime").textContent = "Snapshot " + fmtShortDate(DATA.generated_at);
+  $("navTradesCount").textContent = s.total_offers || 0;
+  $("navDealsCount").textContent = recentDeals;
+  $("navDealsCount").className = "nav-badge " + (recentDeals > 0 ? "nb-up" : "pill-muted");
+  $("topStats").innerHTML = `
+    <span>Trades <strong>${s.total_offers || 0}</strong></span>
+    <span>Market <strong>${s.items_market_priced || 0}/${s.items_total || 0}</strong></span>
+    <span>Deals (30m) <strong class="up">${recentDeals}</strong> <span class="muted">(${totalDeals} all)</span></span>`;
+}
+
+// ==================== Market Watchlist & Terminal ====================
+function renderMarket() {
+  if (!DATA) return;
+  const q = $("mSearch").value.trim().toLowerCase();
+  const sort = $("mSort").value;
+  const activeOnly = $("mActiveOnly").checked;
+  const expandTiers = $("mExpandTiers").checked || /(?:pot|caustic|1c|2c|wax|good roll)/i.test(q);
+
+  let items = (DATA.items || []).filter(it => {
+    if (!expandTiers && it.parent_item_id !== null && it.parent_item_id !== undefined) return false;
+    if (STATE.cat !== "all" && it.category !== STATE.cat) return false;
+    if (activeOnly && it.price_source !== "market" && it.demand_source !== "market" && !(it.active_tier_count > 0)) return false;
+    if (q) {
+      const hay = (it.name + " " + (it.aliases || []).join(" ")).toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+
+  if (sort === "demand") items.sort((a,b) => (b.live_demand||0) - (a.live_demand||0) || b.live_value - a.live_value);
+  else if (sort === "flow") items.sort((a,b) => ((b.bid_count+b.ask_count) - (a.bid_count+a.ask_count)) || b.live_value - a.live_value);
+  else if (sort === "change") items.sort((a,b) => Math.abs(b.price_delta_pct||0) - Math.abs(a.price_delta_pct||0));
+  else items.sort((a,b) => b.live_value - a.live_value);
+
+  const tb = $("marketBody");
+  if (!items.length) { tb.innerHTML = `<tr><td colspan="4" class="empty">No matching items.</td></tr>`; return; }
+
+  tb.innerHTML = items.map(it => {
+    const pct = Number(it.price_delta_pct || 0);
+    const dd = Number(it.demand_delta || 0);
+    let chgPill = `<span class="pill pill-muted">${it.price_source === "market" ? "0.0%" : "ref"}</span>`;
+    let pCls = it.price_source === "market" ? "" : "muted";
+    if (pct > 0.05) { chgPill = `<span class="pill pill-up">▲ +${pct.toFixed(1)}%</span>`; pCls = "up"; }
+    else if (pct < -0.05) { chgPill = `<span class="pill pill-down">▼ ${pct.toFixed(1)}%</span>`; pCls = "down"; }
+    const ddHtml = dd > 0.05 ? `<span class="up" style="font-size:11px;margin-left:4px">▲+${dd.toFixed(1)}</span>`
+      : (dd < -0.05 ? `<span class="down" style="font-size:11px;margin-left:4px">▼${dd.toFixed(1)}</span>` : "");
+    const hasLive = it.price_source === "market" || (it.active_tier_count || 0) > 0;
+    const tierRange = (it.tier_count > 1 && it.tier_max_value != null && !expandTiers)
+      ? `<div class="muted num" style="font-size:10.5px;margin-top:1px">${fmtNum(it.tier_min_value)}–${fmtNum(it.tier_max_value)}s · ${it.tier_count} tiers</div>`
+      : "";
+    return `<tr data-id="${it.id}" class="${it.id === STATE.selectedItemId ? 'selected' : ''}" style="cursor:pointer">
+      <td><div class="item-row-flex">${itemIconHtml(it)}<div class="item-name-cell"><strong>${hasLive?'<span class="live-dot"></span>':''}${esc(it.name)}</strong><span class="item-cat">${esc(it.category.replace("_"," "))}</span></div></div></td>
+      <td class="td-r num ${pCls}" style="font-weight:700">${fmtNum(it.live_value)}s${tierRange}</td>
+      <td class="td-r">${chgPill}</td>
+      <td><div>${demandPips(it.live_demand)}${ddHtml}</div><div class="muted num" style="font-size:11px;margin-top:2px">${it.bid_count}B / ${it.ask_count}S</div></td>
+    </tr>`;
+  }).join("");
+
+  tb.querySelectorAll("tr[data-id]").forEach(tr => {
+    tr.onclick = () => {
+      STATE.selectedItemId = Number(tr.dataset.id);
+      tb.querySelectorAll("tr").forEach(r => r.classList.toggle("selected", Number(r.dataset.id) === STATE.selectedItemId));
+      renderItemTerminal();
+    };
+  });
+
+  if (!STATE.selectedItemId || !STATE.itemsById[STATE.selectedItemId]) {
+    STATE.selectedItemId = items[0].id;
+    tb.querySelector(`tr[data-id="${STATE.selectedItemId}"]`)?.classList.add("selected");
+  }
+  renderItemTerminal();
+}
+
+function renderItemTerminal() {
+  if (!DATA || !STATE.selectedItemId) return;
+  const it = STATE.itemsById[STATE.selectedItemId];
+  if (!it) return;
+  const det = (DATA.item_details && DATA.item_details[String(it.id)]) || { history:[], observations:[], related_trades:[] };
+  const pct = Number(it.price_delta_pct || 0);
+  const dd = Number(it.demand_delta || 0);
+  const pCls = pct > 0.05 ? "up" : (pct < -0.05 ? "down" : "");
+  const pPill = pct > 0.05 ? `<span class="pill pill-up">▲ +${pct.toFixed(1)}%</span>`
+    : (pct < -0.05 ? `<span class="pill pill-down">▼ ${pct.toFixed(1)}%</span>` : `<span class="pill pill-muted">0.0%</span>`);
+
+  const bc = it.self_bid_count !== undefined ? it.self_bid_count : it.bid_count;
+  const ac = it.self_ask_count !== undefined ? it.self_ask_count : it.ask_count;
+  const totalFlow = bc + ac;
+  const buyPct = totalFlow ? Math.round((bc / totalFlow) * 100) : 50;
+  const activeObs = (det.observations || []).filter(o => !o.is_outlier);
+  const bidObs = activeObs.filter(o => o.side === "bid");
+  const askObs = activeObs.filter(o => o.side === "ask");
+  const ignoredObs = (det.observations || []).length - activeObs.length;
+
+  const tierLadderHtml = (det.beequip_tiers && det.beequip_tiers.length) ? `
+    <div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px">
+        <span style="font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em">Beequip Tiers (Monotonic: Worse ≤ Better)</span>
+        <span class="muted" style="font-size:11px">Click any tier to inspect its charts &amp; trades</span>
+      </div>
+      <div class="tier-ladder">
+        ${det.beequip_tiers.map(t => `
+          <button class="tier-pill ${t.id === it.id ? 'active' : ''}" onclick="STATE.selectedItemId=${t.id};renderItemTerminal()">
+            <span class="tp-lbl">${esc(t.label)}</span>
+            <span class="tp-val">${t.price_source==='market'?'<span class="live-dot" style="margin:0"></span>':''}${fmtNum(t.live_value)}s</span>
+          </button>`).join("")}
+      </div>
+    </div>` : "";
+
+  const chartsInnerHtml = STATE.chartMode === "demand"
+    ? `<div class="sub-chart">
+         <div class="sc-head"><span>Live Demand Trend (0–5)</span><span class="muted">Ref ${Number(it.ref_demand||0).toFixed(1)} → Now ${Number(it.live_demand||0).toFixed(1)}</span></div>
+         <div id="chartDemandBox" style="position:relative"></div>
+         <div class="chart-tip" id="chartDemandTip"></div>
+       </div>`
+    : `<div class="sub-chart">
+         <div class="sc-head">
+           <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
+             <span class="up"><span class="legend-dot" style="background:#22c55e"></span>Buy (Bid): <span class="num">${it.live_bid !== null ? fmtNum(it.live_bid)+"s" : "—"}</span> <span class="muted" style="font-weight:500">(${bidObs.length})</span></span>
+             <span class="down"><span class="legend-dot" style="background:#ef4444"></span>Sell (Ask): <span class="num">${it.live_ask !== null ? fmtNum(it.live_ask)+"s" : "—"}</span> <span class="muted" style="font-weight:500">(${askObs.length})</span></span>
+           </div>
+           <span class="muted num" style="font-weight:500">${it.live_bid !== null && it.live_ask !== null ? `Spread: ${fmtNum(it.live_ask - it.live_bid, 2, true)}s` : "Live Buy vs Sell"}</span>
+         </div>
+         <div id="chartPriceBox" style="position:relative"></div>
+         <div class="chart-tip" id="chartPriceTip"></div>
+       </div>`;
+
+  $("itemTerminal").innerHTML = `
+    <div class="quote-top">
+      <div style="display:flex;align-items:center;gap:12px;min-width:0">
+        ${itemIconHtml(it, "item-ico-lg")}
+        <div style="min-width:0">
+          <div class="quote-title">${esc(it.name)} <span class="pill pill-muted">${esc(it.category.replace("_"," "))}</span></div>
+          <div class="muted" style="font-size:12px;margin-top:4px">${it.price_source === "market" ? "Live market-driven price" : "Reference catalog price"}</div>
+        </div>
+      </div>
+      <div class="quote-price-box">
+        <div class="quote-price ${pCls}">${fmtNum(it.live_value)} <span style="font-size:13px;font-weight:600;color:var(--muted)">signs</span></div>
+        <div class="quote-sub">${pPill}</div>
+      </div>
+    </div>
+    ${tierLadderHtml}
+    <div class="metric-row">
+      <div class="metric-tile"><div class="ml">Buying (Bid)</div><div class="mv up">${it.live_bid !== null ? fmtNum(it.live_bid)+"s" : "—"}</div></div>
+      <div class="metric-tile"><div class="ml">Selling (Ask)</div><div class="mv down">${it.live_ask !== null ? fmtNum(it.live_ask)+"s" : "—"}</div></div>
+      <div class="metric-tile"><div class="ml">BSSM Ref</div><div class="mv muted">${fmtNum(it.base_low)}–${fmtNum(it.base_high)}s</div></div>
+      <div class="metric-tile">
+        <div class="ml">Demand (${bc}B / ${ac}S)</div>
+        <div class="mv">${Number(it.live_demand || 0).toFixed(1)}/5 ${dd > 0.05 ? `<span class="up" style="font-size:11px">▲+${dd.toFixed(1)}</span>` : (dd < -0.05 ? `<span class="down" style="font-size:11px">▼${dd.toFixed(1)}</span>` : "")}</div>
+        <div class="flow-bar">${totalFlow ? `<div class="flow-b" style="width:${buyPct}%"></div><div class="flow-s" style="width:${100-buyPct}%"></div>` : ""}</div>
+      </div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-head">
+        <div class="seg">
+          <button class="${STATE.chartMode==='prices'?'active':''}" onclick="STATE.chartMode='prices';renderItemTerminal()">Buy &amp; Sell Chart</button>
+          <button class="${STATE.chartMode==='demand'?'active':''}" onclick="STATE.chartMode='demand';renderItemTerminal()">Demand Trend</button>
+        </div>
+        <div class="chart-legend">
+          <span><span style="color:var(--amber)">---</span> BSSM Ref (${fmtNum(it.base_mid)}s)</span>
+          ${ignoredObs ? `<span class="muted">(${ignoredObs} outlier ignored)</span>` : ""}
+        </div>
+      </div>
+      ${chartsInnerHtml}
+    </div>
+    <div class="subtabs">
+      <button class="subtab ${STATE.subTab==='trades'?'active':''}" onclick="STATE.subTab='trades';renderItemTerminal()">Related Trades (${(det.related_trades||[]).length})</button>
+      <button class="subtab ${STATE.subTab==='history'?'active':''}" onclick="STATE.subTab='history';renderItemTerminal()">Price History (${(det.observations||[]).length})</button>
+      <button class="subtab ${STATE.subTab==='info'?'active':''}" onclick="STATE.subTab='info';renderItemTerminal()">Details${det.beequip_bounds ? " & Beequip Bounds" : ""}</button>
+    </div>
+    <div class="subbody" id="subBody"></div>`;
+
+  drawItemCharts(it, det);
+  renderItemSubTab(it, det);
+}
+
+// ==================== Interactive Pan + Zoom Charts ====================
+const CHART_VIEWS = {};
+const CHART_REDRAW = {};
+
+function getChartView(boxId, dataKey) {
+  let v = CHART_VIEWS[boxId];
+  if (!v || v.key !== dataKey) { v = { key: dataKey, x0: 0, x1: 1, y0: 0, y1: 1 }; CHART_VIEWS[boxId] = v; }
+  return v;
+}
+function isChartTransformed(v) {
+  return Math.abs(v.x0) > 1e-3 || Math.abs(v.x1 - 1) > 1e-3 || Math.abs(v.y0) > 1e-3 || Math.abs(v.y1 - 1) > 1e-3;
+}
+function zoomChartAt(boxId, factor, fx=0.5, fy=0.5, axis="both") {
+  const v = CHART_VIEWS[boxId];
+  if (!v) return;
+  if (axis === "both" || axis === "x") {
+    const spanX = v.x1 - v.x0, nextX = Math.max(0.03, Math.min(1.0, spanX * factor));
+    const anc = v.x0 + spanX * fx;
+    let nx0 = anc - nextX * fx, nx1 = nx0 + nextX;
+    if (nextX >= 0.999) { nx0 = 0; nx1 = 1; }
+    else { if (nx0 < -0.35) { nx1 += (-0.35 - nx0); nx0 = -0.35; } if (nx1 > 1.35) { nx0 -= (nx1 - 1.35); nx1 = 1.35; } }
+    v.x0 = nx0; v.x1 = nx1;
+  }
+  if (axis === "both" || axis === "y") {
+    const spanY = v.y1 - v.y0, nextY = Math.max(0.04, Math.min(1.0, spanY * factor));
+    const anc = v.y0 + spanY * fy;
+    let ny0 = anc - nextY * fy, ny1 = ny0 + nextY;
+    if (nextY >= 0.999) { ny0 = 0; ny1 = 1; }
+    else { if (ny0 < -0.35) { ny1 += (-0.35 - ny0); ny0 = -0.35; } if (ny1 > 1.35) { ny0 -= (ny1 - 1.35); ny1 = 1.35; } }
+    v.y0 = ny0; v.y1 = ny1;
+  }
+  if (CHART_REDRAW[boxId]) CHART_REDRAW[boxId]();
+}
+function resetChartView(boxId) {
+  const v = CHART_VIEWS[boxId];
+  if (v) { v.x0 = 0; v.x1 = 1; v.y0 = 0; v.y1 = 1; }
+  if (CHART_REDRAW[boxId]) CHART_REDRAW[boxId]();
+}
+function chartControlsHtml(boxId, v) {
+  const zoomX = 1 / Math.max(0.01, v.x1 - v.x0);
+  const changed = isChartTransformed(v);
+  const lbl = changed ? `${zoomX.toFixed(zoomX >= 10 ? 0 : 1)}x · Reset` : "1.0x";
+  return `<div class="chart-ctrls" onclick="event.stopPropagation()">
+    <button title="Zoom out" onclick="zoomChartAt('${boxId}', 1.3)">−</button>
+    <button title="Zoom in" onclick="zoomChartAt('${boxId}', 0.72)">+</button>
+    <button class="${changed ? 'zoomed' : ''}" title="Reset zoom & pan (or double-click chart)" onclick="resetChartView('${boxId}')">${lbl}</button>
+  </div>`;
+}
+
+function bindChartInteractions(boxId, svg, tip, geom, hoverPts) {
+  const { W, H, pl, pt, pw, ph } = geom;
+  const xh = svg.querySelector(".xh"), xd = svg.querySelector(".xd");
+  let dragging = false, dragStart = null;
+
+  svg.addEventListener("wheel", (e) => {
+    e.preventDefault();
+    const r = svg.getBoundingClientRect();
+    const mx = ((e.clientX - r.left) / r.width) * W, my = ((e.clientY - r.top) / r.height) * H;
+    const fx = Math.max(0, Math.min(1, (mx - pl) / Math.max(1, pw)));
+    const fy = Math.max(0, Math.min(1, 1 - (my - pt) / Math.max(1, ph)));
+    zoomChartAt(boxId, e.deltaY < 0 ? 0.80 : 1.25, fx, fy, e.shiftKey ? "y" : (e.altKey ? "x" : "both"));
+  }, { passive: false });
+
+  svg.addEventListener("dblclick", (e) => { e.preventDefault(); resetChartView(boxId); });
+
+  svg.addEventListener("mousedown", (e) => {
+    if (e.button !== 0) return;
+    const v = CHART_VIEWS[boxId];
+    if (!v) return;
+    dragging = true;
+    svg.classList.add("dragging");
+    xh.style.display = "none"; xd.style.display = "none"; tip.style.display = "none";
+    dragStart = { clientX: e.clientX, clientY: e.clientY, x0: v.x0, x1: v.x1, y0: v.y0, y1: v.y1, rect: svg.getBoundingClientRect() };
+    const onMove = (me) => {
+      if (!dragging || !dragStart) return;
+      const plotW = Math.max(20, (pw / W) * dragStart.rect.width);
+      const plotH = Math.max(20, (ph / H) * dragStart.rect.height);
+      const dx = -((me.clientX - dragStart.clientX) / plotW) * (dragStart.x1 - dragStart.x0);
+      const dy = ((me.clientY - dragStart.clientY) / plotH) * (dragStart.y1 - dragStart.y0);
+      let nx0 = dragStart.x0 + dx, nx1 = dragStart.x1 + dx;
+      if (nx0 < -0.45) { nx1 += (-0.45 - nx0); nx0 = -0.45; }
+      if (nx1 > 1.45) { nx0 -= (nx1 - 1.45); nx1 = 1.45; }
+      let ny0 = dragStart.y0 + dy, ny1 = dragStart.y1 + dy;
+      if (ny0 < -0.45) { ny1 += (-0.45 - ny0); ny0 = -0.45; }
+      if (ny1 > 1.45) { ny0 -= (ny1 - 1.45); ny1 = 1.45; }
+      v.x0 = nx0; v.x1 = nx1; v.y0 = ny0; v.y1 = ny1;
+      if (CHART_REDRAW[boxId]) CHART_REDRAW[boxId]();
+    };
+    const onUp = () => {
+      dragging = false; dragStart = null;
+      window.removeEventListener("mousemove", onMove);
+      window.removeEventListener("mouseup", onUp);
+      const curSvg = $(boxId + "_svg");
+      if (curSvg) curSvg.classList.remove("dragging");
+    };
+    window.addEventListener("mousemove", onMove);
+    window.addEventListener("mouseup", onUp);
+  });
+
+  svg.onmousemove = (e) => {
+    if (dragging) return;
+    const r = svg.getBoundingClientRect();
+    const mx = ((e.clientX - r.left) / r.width) * W, my = ((e.clientY - r.top) / r.height) * H;
+    let best = null, bestD = 1e9;
+    for (const p of hoverPts) {
+      if (p.x < pl - 4 || p.x > pl + pw + 4 || p.y < pt - 4 || p.y > pt + ph + 4) continue;
+      const d = (p.x - mx) ** 2 + (p.y - my) ** 2;
+      if (d < bestD) { bestD = d; best = p; }
+    }
+    if (!best || bestD > 52 * 52) { xh.style.display = "none"; xd.style.display = "none"; tip.style.display = "none"; return; }
+    xh.setAttribute("x1", best.x); xh.setAttribute("x2", best.x); xh.style.display = "";
+    xd.setAttribute("cx", best.x); xd.setAttribute("cy", best.y); xd.setAttribute("stroke", best.color); xd.style.display = "";
+    tip.innerHTML = `<div style="font-weight:700;color:${best.color}">${esc(best.title)}</div><div class="muted">${esc(best.sub)}</div>`;
+    tip.style.display = "block";
+    tip.style.left = Math.min(r.width - 185, Math.max(6, (best.x / W) * r.width + 10)) + "px";
+    tip.style.top = Math.max(6, (best.y / H) * r.height - 24) + "px";
+  };
+  svg.onmouseleave = () => { xh.style.display = "none"; xd.style.display = "none"; tip.style.display = "none"; };
+}
+
+function drawSingleSvgChart(boxId, tipId, opts) {
+  const box = $(boxId), tip = $(tipId);
+  if (!box || !tip) return;
+  CHART_REDRAW[boxId] = () => drawSingleSvgChart(boxId, tipId, opts);
+  const { pts, refV, stroke, gradId, isDemand, dataKey } = opts;
+  const v = getChartView(boxId, dataKey || boxId);
+  const W = Math.max(260, Math.round(box.clientWidth || 440)), H = 210;
+  const pl = 10, pr = 48, pt = 14, pb = 22, pw = W - pl - pr, ph = H - pt - pb;
+
+  const baseYMin = 0, baseYMax = 5, baseYSpan = 5;
+  let yMin = Math.max(0, baseYMin + v.y0 * baseYSpan);
+  let yMax = Math.min(5.5, baseYMin + v.y1 * baseYSpan);
+  if (yMax <= yMin + 0.1) yMax = yMin + 0.5;
+  const toY = (val) => pt + ph - ((val - yMin) / Math.max(1e-9, yMax - yMin)) * ph;
+  const toXNorm = (u) => pl + ((u - v.x0) / Math.max(1e-9, v.x1 - v.x0)) * pw;
+
+  let grid = "";
+  for (let i = 0; i <= 4; i++) {
+    const val = yMin + (yMax - yMin) * (i / 4), y = toY(val);
+    grid += `<line x1="${pl}" y1="${y}" x2="${pl+pw}" y2="${y}" stroke="rgba(148,163,184,0.09)" stroke-dasharray="3 4"/>`;
+    grid += `<text x="${pl+pw+6}" y="${y+3.5}" fill="#64748b" font-size="9.5" font-family="Consolas">${val.toFixed(1)}</text>`;
+  }
+  const refSvg = `<line x1="${pl}" y1="${toY(refV)}" x2="${pl+pw}" y2="${toY(refV)}" stroke="#f59e0b" stroke-opacity="0.65" stroke-dasharray="4 4"/>`;
+
+  const hoverPts = [];
+  const coords = pts.map((p, i) => {
+    const x = toXNorm(i / Math.max(1, pts.length - 1)), y = toY(p.val);
+    hoverPts.push({ x, y, color: stroke, title: `${p.lbl}: ${p.val.toFixed(2)}/5`, sub: p.ts.includes("T") ? fmtShortDate(p.ts) : p.ts });
+    return [x, y];
+  });
+  const lineStr = coords.map(c => c.join(",")).join(" ");
+  const polyStr = coords.length ? `${coords[0][0]},${pt+ph} ${lineStr} ${coords[coords.length-1][0]},${pt+ph}` : "";
+  const li = Math.max(0, Math.min(pts.length - 1, Math.round(v.x0 * (pts.length - 1))));
+  const ri = Math.max(0, Math.min(pts.length - 1, Math.round(v.x1 * (pts.length - 1))));
+  const leftLbl = pts[li] ? (pts[li].ts.includes("T") ? fmtShortDate(pts[li].ts) : pts[li].ts) : "";
+  const rightLbl = pts[ri] ? (pts[ri].ts.includes("T") ? fmtShortDate(pts[ri].ts) : pts[ri].ts) : "";
+
+  const svgId = boxId + "_svg", clipId = "clip_" + boxId;
+  box.innerHTML = `
+    <div style="position:absolute;top:4px;right:54px;z-index:4">${chartControlsHtml(boxId, v)}</div>
+    <svg class="chart-svg" id="${svgId}" viewBox="0 0 ${W} ${H}">
+      <defs>
+        <clipPath id="${clipId}"><rect x="${pl}" y="${pt}" width="${pw}" height="${ph}"/></clipPath>
+        <linearGradient id="${gradId}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${stroke}" stop-opacity="0.26"/><stop offset="100%" stop-color="${stroke}" stop-opacity="0.01"/></linearGradient>
+      </defs>
+      ${grid}
+      <g clip-path="url(#${clipId})">${refSvg}${coords.length >= 2 ? `<polygon points="${polyStr}" fill="url(#${gradId})"/><polyline points="${lineStr}" fill="none" stroke="${stroke}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>${coords.map(([x,y])=>`<circle cx="${x}" cy="${y}" r="2.8" fill="${stroke}"/>`).join("")}` : ""}</g>
+      <line class="xh" x1="0" y1="${pt}" x2="0" y2="${pt+ph}" stroke="rgba(148,163,184,0.45)" stroke-dasharray="2 3" style="display:none"/>
+      <circle class="xd" cx="0" cy="0" r="6" fill="none" stroke="${stroke}" stroke-width="2" style="display:none"/>
+      <text x="${pl}" y="${H-4}" fill="#64748b" font-size="9.5" font-family="Consolas">${esc(leftLbl)}</text>
+      <text x="${pl+pw/2}" y="${H-4}" fill="#475569" font-size="9" text-anchor="middle">Scroll to zoom · Drag to pan · Dbl-click reset</text>
+      <text x="${pl+pw}" y="${H-4}" fill="#64748b" font-size="9.5" font-family="Consolas" text-anchor="end">${esc(rightLbl)}</text>
+    </svg>`;
+  bindChartInteractions(boxId, $(svgId), tip, { W, H, pl, pt, pw, ph }, hoverPts);
+}
+
+function drawUnifiedBuySellChart(boxId, tipId, opts) {
+  const box = $(boxId), tip = $(tipId);
+  if (!box || !tip) return;
+  CHART_REDRAW[boxId] = () => drawUnifiedBuySellChart(boxId, tipId, opts);
+  const { bidPts, askPts, bidDots, askDots, midPts, refV, dataKey } = opts;
+  const v = getChartView(boxId, dataKey || boxId);
+  const W = Math.max(320, Math.round(box.clientWidth || 500)), H = 210;
+  const pl = 12, pr = 52, pt = 14, pb = 22, pw = W - pl - pr, ph = H - pt - pb;
+
+  const toMs = (ts) => (ts && typeof ts === "string" && ts.includes("T")) ? (isFinite(Date.parse(ts)) ? Date.parse(ts) : null) : null;
+  const allSeries = [...bidPts, ...askPts, ...bidDots, ...askDots, ...(midPts || [])];
+  const allY = allSeries.map(p => p.val).concat(refV > 0 ? [refV] : []);
+  let baseYMin = allY.length ? Math.min(...allY) : 0, baseYMax = allY.length ? Math.max(...allY) : 1;
+  const span = Math.max(0.20, (baseYMax - baseYMin) * 0.18);
+  baseYMin = Math.max(0, baseYMin - span); baseYMax = baseYMax + span;
+  const baseYSpan = Math.max(1e-9, baseYMax - baseYMin);
+  let yMin = baseYMin + v.y0 * baseYSpan, yMax = baseYMin + v.y1 * baseYSpan;
+  if (yMin < 0) { yMax = Math.max(0.1, yMax - yMin); yMin = 0; }
+  const toY = (val) => pt + ph - ((val - yMin) / Math.max(1e-9, yMax - yMin)) * ph;
+
+  const allMs = allSeries.map(p => toMs(p.ts)).filter(x => x !== null);
+  const hasRealTime = allMs.length >= 2 && (Math.max(...allMs) - Math.min(...allMs)) > 1000;
+  const minMs = allMs.length ? Math.min(...allMs) : 0, maxMs = allMs.length ? Math.max(...allMs) : 1;
+  const msSpan = Math.max(1, maxMs - minMs);
+  const toX = (p, idx, total) => {
+    const ms = toMs(p.ts);
+    const u = (hasRealTime && ms !== null) ? ((ms - minMs) / msSpan) : (total <= 1 ? 0.5 : idx / Math.max(1, total - 1));
+    return pl + ((u - v.x0) / Math.max(1e-9, v.x1 - v.x0)) * pw;
+  };
+
+  let grid = "";
+  for (let i = 0; i <= 4; i++) {
+    const val = yMin + (yMax - yMin) * (i / 4), y = toY(val);
+    grid += `<line x1="${pl}" y1="${y}" x2="${pl+pw}" y2="${y}" stroke="rgba(148,163,184,0.09)" stroke-dasharray="3 4"/>`;
+    grid += `<text x="${pl+pw+6}" y="${y+3.5}" fill="#64748b" font-size="9.5" font-family="Consolas">${val.toFixed(2)}s</text>`;
+  }
+  const refSvg = refV > 0 ? `<line x1="${pl}" y1="${toY(refV)}" x2="${pl+pw}" y2="${toY(refV)}" stroke="#f59e0b" stroke-opacity="0.65" stroke-dasharray="4 4"/>` : "";
+
+  const hoverPts = [];
+  let svgBody = "";
+  const drawCurve = (pts, stroke, gradId, dashed=false) => {
+    if (!pts || !pts.length) return;
+    if (pts.length >= 2) {
+      const coords = pts.map((p, i) => {
+        const x = toX(p, i, pts.length), y = toY(p.val);
+        hoverPts.push({ x, y, color: stroke, title: `${p.lbl}: ${p.val.toFixed(2)}s`, sub: p.ts.includes("T") ? fmtShortDate(p.ts) : p.ts });
+        return [x, y];
+      });
+      const lineStr = coords.map(c => c.join(",")).join(" ");
+      if (!dashed && gradId) svgBody += `<polygon points="${coords[0][0]},${pt+ph} ${lineStr} ${coords[coords.length-1][0]},${pt+ph}" fill="url(#${gradId})"/>`;
+      svgBody += `<polyline points="${lineStr}" fill="none" stroke="${stroke}" stroke-width="${dashed?1.6:2.3}" ${dashed?'stroke-dasharray="4 3"':''} stroke-linejoin="round" stroke-linecap="round"/>`;
+      svgBody += coords.map(([x,y]) => `<circle cx="${x}" cy="${y}" r="2.6" fill="${stroke}"/>`).join("");
+    } else {
+      const p = pts[0], x = toX(p, 0, 1), y = toY(p.val);
+      svgBody += `<line x1="${pl}" y1="${y}" x2="${pl+pw}" y2="${y}" stroke="${stroke}" stroke-width="1.8" stroke-opacity="0.7" stroke-dasharray="5 4"/><circle cx="${x}" cy="${y}" r="4.2" fill="${stroke}"/>`;
+      hoverPts.push({ x, y, color: stroke, title: `${p.lbl}: ${p.val.toFixed(2)}s`, sub: p.ts.includes("T") ? fmtShortDate(p.ts) : p.ts });
+    }
+  };
+  const drawDots = (dots, fill, stroke) => {
+    dots.forEach((o, i) => {
+      const x = toX(o, i, dots.length), y = toY(o.val);
+      svgBody += `<circle cx="${x}" cy="${y}" r="4.3" fill="${fill}" stroke="#070c16" stroke-width="1.6"/>`;
+      hoverPts.push({ x, y, color: stroke, title: `${o.lbl} ${o.val.toFixed(2)}s (@${o.author})`, sub: fmtShortDate(o.ts) });
+    });
+  };
+
+  if (bidPts.length || askPts.length || bidDots.length || askDots.length) {
+    drawCurve(askPts, "#ef4444", "g_uni_sell_" + boxId);
+    drawCurve(bidPts, "#22c55e", "g_uni_buy_" + boxId);
+    drawDots(askDots, "#f87171", "#f87171");
+    drawDots(bidDots, "#4ade80", "#4ade80");
+  } else if (midPts && midPts.length) {
+    drawCurve(midPts, "#38bdf8", "g_uni_mid_" + boxId, true);
+  } else {
+    svgBody = `<text x="${pl+pw/2}" y="${pt+ph/2+4}" fill="#64748b" font-size="11.5" text-anchor="middle">No live buy or sell trades yet — showing BSSM reference</text>`;
+  }
+
+  let leftLbl = "", rightLbl = "";
+  if (hasRealTime) {
+    leftLbl = fmtShortDate(new Date(minMs + v.x0 * msSpan).toISOString());
+    rightLbl = fmtShortDate(new Date(minMs + v.x1 * msSpan).toISOString());
+  } else if (allSeries.length) {
+    const f = allSeries[0].ts, l = allSeries[allSeries.length - 1].ts;
+    leftLbl = f.includes("T") ? fmtShortDate(f) : f;
+    rightLbl = l.includes("T") ? fmtShortDate(l) : l;
+  }
+
+  const svgId = boxId + "_svg", clipId = "clip_" + boxId;
+  box.innerHTML = `
+    <div style="position:absolute;top:4px;right:58px;z-index:4">${chartControlsHtml(boxId, v)}</div>
+    <svg class="chart-svg" id="${svgId}" viewBox="0 0 ${W} ${H}">
+      <defs>
+        <clipPath id="${clipId}"><rect x="${pl}" y="${pt}" width="${pw}" height="${ph}"/></clipPath>
+        <linearGradient id="g_uni_buy_${boxId}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#22c55e" stop-opacity="0.20"/><stop offset="100%" stop-color="#22c55e" stop-opacity="0.01"/></linearGradient>
+        <linearGradient id="g_uni_sell_${boxId}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ef4444" stop-opacity="0.16"/><stop offset="100%" stop-color="#ef4444" stop-opacity="0.01"/></linearGradient>
+        <linearGradient id="g_uni_mid_${boxId}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#38bdf8" stop-opacity="0.18"/><stop offset="100%" stop-color="#38bdf8" stop-opacity="0.01"/></linearGradient>
+      </defs>
+      ${grid}
+      <g clip-path="url(#${clipId})">${refSvg}${svgBody}</g>
+      <line class="xh" x1="0" y1="${pt}" x2="0" y2="${pt+ph}" stroke="rgba(148,163,184,0.45)" stroke-dasharray="2 3" style="display:none"/>
+      <circle class="xd" cx="0" cy="0" r="6.5" fill="none" stroke="#38bdf8" stroke-width="2" style="display:none"/>
+      <text x="${pl}" y="${H-4}" fill="#64748b" font-size="9.5" font-family="Consolas">${esc(leftLbl)}</text>
+      <text x="${pl+pw/2}" y="${H-4}" fill="#475569" font-size="9" text-anchor="middle">Scroll to zoom · Drag to pan · Dbl-click reset</text>
+      <text x="${pl+pw}" y="${H-4}" fill="#64748b" font-size="9.5" font-family="Consolas" text-anchor="end">${esc(rightLbl)}</text>
+    </svg>`;
+  bindChartInteractions(boxId, $(svgId), tip, { W, H, pl, pt, pw, ph }, hoverPts);
+}
+
+function drawItemCharts(it, det) {
+  const activeObs = (det.observations || []).filter(o => !o.is_outlier);
+  if (STATE.chartMode === "demand") {
+    let dPts = (det.history || []).filter(h => h.dem !== null).map(h => ({ ts: h.ts, val: Number(h.dem), lbl: "Demand" }));
+    if (!dPts.length) dPts = [{ ts: "Ref", val: Number(it.ref_demand || 0), lbl: "Ref" }, { ts: "Now", val: Number(it.live_demand || 0), lbl: "Now" }];
+    else if (dPts.length === 1) dPts.unshift({ ts: "Ref", val: Number(it.ref_demand || 0), lbl: "Ref" });
+    drawSingleSvgChart("chartDemandBox", "chartDemandTip", {
+      pts: dPts, refV: Number(it.ref_demand || 0), stroke: "#38bdf8", gradId: "g_dem", isDemand: true, dataKey: `item:${it.id}:dem`,
+    });
+    return;
+  }
+  const bidDots = activeObs.filter(o => o.side === "bid").map(o => ({ ts: o.ts, val: Number(o.val), lbl: "BUY (Bid)", author: o.author }));
+  let bidPts = (det.history || []).filter(h => h.bid !== null).map(h => ({ ts: h.ts, val: Number(h.bid), lbl: "Buy (Bid)" }));
+  if (bidPts.length < 2 && bidDots.length >= 2) bidPts = bidDots.map(d => ({ ts: d.ts, val: d.val, lbl: "Buy (Bid)" }));
+  else if (bidPts.length === 0 && it.live_bid !== null) bidPts = [{ ts: "Current", val: Number(it.live_bid), lbl: "Live Buy (Bid)" }];
+
+  const askDots = activeObs.filter(o => o.side === "ask").map(o => ({ ts: o.ts, val: Number(o.val), lbl: "SELL (Ask)", author: o.author }));
+  let askPts = (det.history || []).filter(h => h.ask !== null).map(h => ({ ts: h.ts, val: Number(h.ask), lbl: "Sell (Ask)" }));
+  if (askPts.length < 2 && askDots.length >= 2) askPts = askDots.map(d => ({ ts: d.ts, val: d.val, lbl: "Sell (Ask)" }));
+  else if (askPts.length === 0 && it.live_ask !== null) askPts = [{ ts: "Current", val: Number(it.live_ask), lbl: "Live Sell (Ask)" }];
+
+  const midPts = (det.history || []).map(h => ({ ts: h.ts, val: Number(h.val), lbl: "Live Value" }));
+  drawUnifiedBuySellChart("chartPriceBox", "chartPriceTip", {
+    bidPts, askPts, bidDots, askDots, midPts, refV: Number(it.base_mid || 0), dataKey: `item:${it.id}:price`,
+  });
+}
+
+function renderItemSubTab(it, det) {
+  const el = $("subBody");
+  if (STATE.subTab === "trades") {
+    const list = det.related_trades || [];
+    if (!list.length) { el.innerHTML = `<div class="empty">No related Discord trades recorded yet.</div>`; return; }
+    el.innerHTML = `<table>
+      <thead><tr><th style="width:68px">Time</th><th style="width:56px">Side</th><th style="width:74px">Type</th><th style="width:110px">Trader</th><th class="th-r" style="width:68px">Implied</th><th>Message &amp; Source</th></tr></thead>
+      <tbody>${list.map(t => {
+        const hasFull = !!STATE.offersById[t.id];
+        const chBtn = t.channel_url ? ` <a class="channel-a" style="font-size:11px;margin-left:4px" href="${esc(t.channel_url)}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()">${esc(t.channel)} ↗</a>` : "";
+        return `<tr class="${hasFull ? 'clickable-row' : ''}" ${hasFull ? `onclick="openTradeDetail(${t.id})"` : ""}>
+          <td class="muted num">${fmtTime(t.ts)}</td>
+          <td><span class="pill ${t.role==='BUY'?'pill-up':'pill-down'}">${t.role}</span></td>
+          <td><span class="pill ${t.offer_type==='direct_offer'?'pill-blue':'pill-muted'}">${t.offer_type==='direct_offer'?'DIRECT':'LISTING'}</span></td>
+          <td>${esc(t.author)}</td>
+          <td class="td-r num">${t.implied_price !== null ? fmtNum(t.implied_price)+"s" : "—"}</td>
+          <td class="muted" style="font-family:var(--mono);font-size:11.5px">${esc(t.raw_content)}${chBtn}</td>
+        </tr>`;
+      }).join("")}</tbody></table>`;
+  } else if (STATE.subTab === "history") {
+    const obs = [...(det.observations || [])].reverse();
+    if (!obs.length) { el.innerHTML = `<div class="empty">No direct price observations yet.</div>`; return; }
+    el.innerHTML = `<table>
+      <thead><tr><th>Time</th><th>Event</th><th class="th-r">Price</th><th>Weight / Status</th><th>Trader</th></tr></thead>
+      <tbody>${obs.map(o => {
+        let badge = o.side === "bid" ? `<span class="pill pill-up">BID</span>` : `<span class="pill pill-down">ASK</span>`;
+        let wt = `w=${Number(o.weight || 1).toFixed(2)}`;
+        if (o.is_outlier) { badge = `<span class="pill pill-muted">OUTLIER</span>`; wt = `0w (ignored)`; }
+        else if (o.outlier_reason === "author_cooldown_merged") wt = `merged (<12h cooldown)`;
+        return `<tr><td class="muted num">${fmtShortDate(o.ts)}</td><td>${badge}</td><td class="td-r num" style="font-weight:700">${fmtNum(o.val)}s</td><td class="muted num">${wt}</td><td>${esc(o.author)}</td></tr>`;
+      }).join("")}</tbody></table>`;
+  } else {
+    let html = `<div style="padding:10px 4px;font-size:12.5px;display:flex;flex-direction:column;gap:8px"><div><span class="muted">Aliases:</span> ${esc((it.aliases || []).join(", ") || "None")}</div>`;
+    if (det.beequip_bounds) {
+      const b = det.beequip_bounds;
+      html += `<div style="font-weight:700;margin-top:4px">Beequip Wiki Transformation Bounds (Base 3-Pot = ${fmtNum(b.base_unwaxed)}s)</div>
+      <div class="bq-grid">
+        <div class="bq-tile"><div class="bt-lbl">1x Caustic EV (25% survive)</div><div class="bt-val">${fmtNum(b.caustic_1_ev)} signs</div></div>
+        <div class="bq-tile"><div class="bt-lbl">2x Caustic EV (6.25% survive)</div><div class="bt-val">${fmtNum(b.caustic_2_ev)} signs</div></div>
+        <div class="bq-tile"><div class="bt-lbl">Turpentine Reset Floor</div><div class="bt-val">${fmtNum(b.turp_reset_floor)} signs</div></div>
+        <div class="bq-tile"><div class="bt-lbl">1c Swirled Wax Floor</div><div class="bt-val">${fmtNum(b.caustic_1_swirl_floor)} signs</div></div>
+        <div class="bq-tile"><div class="bt-lbl">4-Pot / 5-Pot Unwaxed Est.</div><div class="bt-val">${fmtNum(b.pot_4_est)}s / ${fmtNum(b.pot_5_est)}s</div></div>
+        <div class="bq-tile"><div class="bt-lbl">Hard Wax 5/5 Odds (EV)</div><div class="bt-val">${(b.hard_5of5_prob * 100).toFixed(1)}% (${fmtNum(b.hard_5of5_ev)}s)</div></div>
+      </div>`;
+    }
+    html += `</div>`;
+    el.innerHTML = html;
+  }
+}
+
+// ==================== Live Feed ====================
+function renderFeed() {
+  if (!DATA) return;
+  const q = $("fSearch").value.trim().toLowerCase();
+  const rows = (DATA.recent_offers || []).filter(o => {
+    if (STATE.feedView === "direct" && o.offer_type !== "direct_offer") return false;
+    if (STATE.feedView === "deals" && o.kind !== "deal") return false;
+    if (STATE.feedView === "listings" && o.kind !== "listing") return false;
+    if (STATE.feedView === "outliers" && !o.is_outlier) return false;
+    if (q && !(o.author + " " + o.channel + " " + o.raw_content + " " + o.badge + " " + fmtSide(o.offering) + " " + fmtSide(o.wanting)).toLowerCase().includes(q)) return false;
+    return true;
+  });
+  const tb = $("feedBody");
+  if (!rows.length) { tb.innerHTML = `<tr><td colspan="8" class="empty">No matching trade offers.</td></tr>`; return; }
+  tb.innerHTML = rows.map(o => {
+    const badgeCls = { deal:"pill-up", trap:"pill-amber", outlier:"pill-down", direct:"pill-blue", listing:"pill-muted", wfl:"pill-muted" }[o.kind] || "pill-muted";
+    const vals = o.kind === "listing" ? `<span class="muted">demand</span>`
+      : `${o.offering_total !== null ? fmtNum(o.offering_total) + (o.has_adds_offering ? "+" : "") : "open"} → ${o.wanting_total !== null ? fmtNum(o.wanting_total) + (o.has_adds_wanting ? "+" : "") : "open"}`;
+    const adjCls = o.adj_profit > 0.05 ? "up" : (o.adj_profit < -0.05 ? "down" : "muted");
+    return `<tr class="clickable-row" onclick="openTradeDetail(${o.id})">
+      <td class="muted num">${fmtTime(o.ts)}</td>
+      <td>${channelLinkHtml(o.channel, o.channel_url)}</td>
+      <td style="font-weight:600">${esc(o.author)}</td>
+      <td>${esc(fmtSide(o.offering))}</td>
+      <td>${esc(fmtSide(o.wanting))}</td>
+      <td class="td-r num">${vals}</td>
+      <td class="td-r num ${adjCls}" style="font-weight:700">${fmtNum(o.adj_profit, 2, true)}</td>
+      <td><span class="pill ${badgeCls}">${esc(o.badge)}</span></td>
+    </tr>`;
+  }).join("");
+}
+
+// ==================== Deals ====================
+function renderDeals() {
+  if (!DATA) return;
+  const minS = parseFloat($("dMinSigns").value || "0.15") || 0;
+  const minP = parseFloat($("dMinPct").value || "2.0") || 0;
+  const minD = parseFloat($("dMinDem").value || "1.0") || 0;
+  const useAdj = $("dAdj").checked;
+  const hideAdds = $("dHideAdds").checked;
+  const sortBy = $("dSort").value || STATE.dealsSort || "best";
+
+  const matched = (DATA.deals || []).filter(d => {
+    const profit = useAdj ? Number(d.adj_profit || 0) : Number(d.raw_profit || 0);
+    if (profit < minS) return false;
+    if (Number(d.spread_pct || 0) < minP) return false;
+    if (Number(d.off_demand || 0) < minD) return false;
+    if (hideAdds && (d.has_adds_offering || d.has_adds_wanting)) return false;
+    return true;
+  });
+
+  const recentCnt = matched.filter(d => d.is_recent_30m).length;
+  $("dScopeAllBtn").textContent = `All Deals (${matched.length})`;
+  $("dScopeRecentBtn").textContent = `Last 30m (${recentCnt})`;
+
+  let list = STATE.dealsScope === "recent" ? matched.filter(d => d.is_recent_30m) : [...matched];
+  const metric = (d) => useAdj ? Number(d.adj_profit || 0) : Number(d.raw_profit || 0);
+  if (sortBy === "newest") list.sort((a,b) => Date.parse(b.ts) - Date.parse(a.ts));
+  else if (sortBy === "raw_profit") list.sort((a,b) => Number(b.raw_profit||0) - Number(a.raw_profit||0));
+  else if (sortBy === "spread_pct") list.sort((a,b) => Number(b.spread_pct||0) - Number(a.spread_pct||0));
+  else if (sortBy === "demand") list.sort((a,b) => Number(b.off_demand||0) - Number(a.off_demand||0) || metric(b) - metric(a));
+  else if (sortBy === "recent_best") list.sort((a,b) => (b.is_recent_30m?1:0) - (a.is_recent_30m?1:0) || metric(b) - metric(a));
+  else list.sort((a,b) => metric(b) - metric(a) || Number(b.spread_pct||0) - Number(a.spread_pct||0));
+
+  const grid = $("dealsGrid");
+  if (!list.length) {
+    grid.innerHTML = `<div class="panel empty" style="grid-column:1/-1">${STATE.dealsScope === "recent" ? "No deals in the last 30 minutes. Switch to All Deals to view earlier offers." : "No deals match these thresholds right now."}</div>`;
+    return;
+  }
+  grid.innerHTML = list.map(d => {
+    const freshBadge = d.is_recent_30m
+      ? `<span class="pill pill-up" style="font-size:10.5px"><span class="live-dot" style="margin-right:3px"></span>${esc(fmtAge(d.age_minutes))}</span>`
+      : `<span class="muted" style="font-size:11.5px">${esc(fmtAge(d.age_minutes))}</span>`;
+    const discordBtn = d.channel_url ? `<a class="discord-link" href="${esc(d.channel_url)}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()">Discord ↗</a>` : "";
+    return `<div class="deal-card ${d.is_recent_30m ? 'fresh' : ''}" onclick="openTradeDetail(${d.id})">
+      <div class="deal-top">
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><strong>@${esc(d.author)}</strong><span style="font-size:12px">${channelLinkHtml(d.channel, d.channel_url)}</span>${freshBadge}</div>
+        <div style="display:flex;gap:6px;align-items:center;flex-shrink:0"><span class="pill pill-up">+${fmtNum(d.adj_profit)}s adj</span><span class="pill pill-muted">${fmtNum(d.raw_profit,2,true)}s (${fmtNum(d.spread_pct,1,true)}%)</span></div>
+      </div>
+      <div class="deal-sides">
+        <div><div class="deal-side-lbl">You Receive (${demandPips(d.off_demand)})</div><div class="deal-side-val up">${esc(fmtSide(d.offering))}</div></div>
+        <div class="muted" style="font-size:16px">⇄</div>
+        <div><div class="deal-side-lbl">You Give</div><div class="deal-side-val">${esc(fmtSide(d.wanting))}</div></div>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px">
+        <div class="deal-raw" style="flex:1" title="${esc(d.raw_content)}">${esc(d.raw_content)}</div>
+        ${discordBtn}
+        <button class="btn" onclick='event.stopPropagation();navigator.clipboard.writeText(${JSON.stringify("@" + d.author + ": " + d.raw_content)});toast("Copied deal")'>Copy</button>
+      </div>
+    </div>`;
+  }).join("");
+}
+
+// ==================== Dedicated Trade Detail Page ====================
+function openTradeDetail(offerId, pushStack=true) {
+  const o = STATE.offersById[offerId];
+  if (!o) { toast("Trade details not in this snapshot"); return; }
+  if (pushStack && !(STATE.view === "trade" && STATE.tradeDetailOfferId === offerId)) {
+    STATE.tradeNavStack.push({ view: STATE.view, offerId: STATE.view === "trade" ? STATE.tradeDetailOfferId : null });
+    if (STATE.tradeNavStack.length > 25) STATE.tradeNavStack.shift();
+  }
+  STATE.view = "trade";
+  STATE.tradeDetailOfferId = offerId;
+  STATE.tradeDetailItemIdx = 0;
+  $("topTitle").textContent = `Trade #${offerId} · Details & Item History`;
+  document.querySelectorAll(".view").forEach(s => s.classList.toggle("active", s.id === "view-trade"));
+  renderTradeDetail();
+}
+
+function goBackFromTrade() {
+  const prev = STATE.tradeNavStack.pop();
+  if (prev && prev.view === "trade" && prev.offerId) openTradeDetail(prev.offerId, false);
+  else switchView((prev && prev.view) ? prev.view : "feed");
+}
+
+function jumpToMarketItem(itemId) {
+  STATE.selectedItemId = Number(itemId);
+  STATE.tradeNavStack = [];
+  switchView("market");
+}
+
+function renderTradeDetail() {
+  const o = STATE.offersById[STATE.tradeDetailOfferId];
+  if (!o) return;
+  const badgeCls = { deal:"pill-up", trap:"pill-amber", outlier:"pill-down", direct:"pill-blue", listing:"pill-muted", wfl:"pill-muted" }[o.kind] || "pill-muted";
+  const prevLabel = STATE.tradeNavStack.length ? (TITLES[STATE.tradeNavStack[STATE.tradeNavStack.length - 1].view] || "Back") : "Live Feed";
+
+  const renderSideList = (items, sideCls) => {
+    if (!items || !items.length) return `<div class="muted" style="font-size:12.5px;padding:6px 0">Open / unspecified</div>`;
+    return items.map(x => {
+      const nm = x.canonical_name || x.raw_name || "?";
+      const qStr = x.qty && x.qty !== 1 ? `${Number.isInteger(x.qty) ? x.qty : x.qty}x ` : "";
+      const ico = x.is_adds ? "" : itemIconHtml({ name: nm, icon_url: x.icon_url });
+      const valTxt = x.subtotal_value !== null && x.subtotal_value !== undefined
+        ? `<div class="td-r num"><strong class="${sideCls}">${fmtNum(x.subtotal_value)}s</strong><div class="muted" style="font-size:10.5px">${fmtNum(x.unit_value)}s ea</div></div>`
+        : `<span class="pill pill-muted">${x.is_adds ? "adds" : "unpriced"}</span>`;
+      const clickAttr = x.item_id ? `onclick="jumpToMarketItem(${x.item_id})" style="cursor:pointer" title="Open in Market"` : "";
+      return `<div class="td-item-row" ${clickAttr}><div class="item-row-flex">${ico}<div><strong style="font-size:13px">${esc(qStr + nm)}</strong>${x.pricing_note ? `<div class="muted" style="font-size:10.5px">${esc(x.pricing_note)}</div>` : ""}</div></div>${valTxt}</div>`;
+    }).join("");
+  };
+
+  // Sibling offers from the same Discord message
+  const siblings = Object.values(STATE.offersById).filter(s => s.message_id === o.message_id && s.id !== o.id);
+  const sibHtml = siblings.length ? `<div><div class="td-sec-title" style="margin-bottom:6px"><span>Other Offers Split From This Message (${siblings.length})</span></div><div style="display:flex;flex-wrap:wrap;gap:6px">${siblings.map(s => `<button class="btn" onclick="openTradeDetail(${s.id})">#${s.id}: ${esc(fmtSide(s.offering))} → ${esc(fmtSide(s.wanting))}</button>`).join("")}</div></div>` : "";
+
+  // Collect relevant items for trading history
+  const roleByIid = {}, ordered = [];
+  [["OFFERING", o.offering], ["WANTING", o.wanting]].forEach(([lbl, arr]) => {
+    (arr || []).forEach(x => {
+      if (!x.item_id || x.is_adds) return;
+      const id = Number(x.item_id);
+      if (!roleByIid[id]) { roleByIid[id] = lbl; ordered.push(id); }
+      else if (roleByIid[id] !== lbl) roleByIid[id] = "BOTH";
+    });
+  });
+  const nonNum = ordered.filter(id => STATE.itemsById[id] && !STATE.itemsById[id].is_numeraire);
+  const targetIids = nonNum.length ? nonNum : ordered.filter(id => STATE.itemsById[id]);
+  if (STATE.tradeDetailItemIdx >= targetIids.length) STATE.tradeDetailItemIdx = 0;
+  const activeIid = targetIids[STATE.tradeDetailItemIdx] || null;
+  const ai = activeIid ? STATE.itemsById[activeIid] : null;
+  const ahDet = activeIid && DATA.item_details ? (DATA.item_details[String(activeIid)] || { history:[], observations:[], related_trades:[] }) : null;
+
+  let historyHtml = `<div class="td-card"><div class="empty">No catalog items were resolved for trading history on this message.</div></div>`;
+  if (ai && ahDet) {
+    const apct = Number(ai.price_delta_pct || 0);
+    const activeObs = (ahDet.observations || []).filter(x => !x.is_outlier);
+    const bidCnt = activeObs.filter(x => x.side === "bid").length;
+    const askCnt = activeObs.filter(x => x.side === "ask").length;
+    historyHtml = `
+      <div class="td-card">
+        <div class="td-sec-title"><span>Relevant Item Trading History (${targetIids.length} item${targetIids.length===1?'':'s'})</span><button class="btn" onclick="jumpToMarketItem(${ai.id})">Open ${esc(ai.name)} in Market ↗</button></div>
+        <div class="td-tabs-strip">
+          ${targetIids.map((id, idx) => {
+            const it = STATE.itemsById[id], p = Number(it.price_delta_pct || 0);
+            const pCls = p > 0.05 ? "up" : (p < -0.05 ? "down" : "muted");
+            const r = roleByIid[id];
+            const sp = r === "OFFERING" ? `<span class="pill pill-up" style="font-size:10px">RECEIVE</span>` : (r === "WANTING" ? `<span class="pill pill-down" style="font-size:10px">GIVE</span>` : `<span class="pill pill-blue" style="font-size:10px">BOTH</span>`);
+            return `<button class="td-item-tab ${idx===STATE.tradeDetailItemIdx?'active':''}" onclick="STATE.tradeDetailItemIdx=${idx};renderTradeDetail()">${itemIconHtml(it)}<div><div style="display:flex;align-items:center;gap:6px"><strong style="font-size:13px">${esc(it.name)}</strong>${sp}</div><div class="num" style="font-size:11.5px;margin-top:2px"><strong>${fmtNum(it.live_value)}s</strong><span class="${pCls}" style="margin-left:5px">${p>0.05?"▲+"+p.toFixed(1)+"%":(p<-0.05?"▼"+p.toFixed(1)+"%":"0.0%")}</span></div></div></button>`;
+          }).join("")}
+        </div>
+        <div class="metric-row">
+          <div class="metric-tile"><div class="ml">Live Market Value</div><div class="mv ${apct>0.05?'up':(apct<-0.05?'down':'')}">${fmtNum(ai.live_value)}s</div></div>
+          <div class="metric-tile"><div class="ml">Buying (Bid)</div><div class="mv up">${ai.live_bid !== null ? fmtNum(ai.live_bid)+"s" : "—"}</div></div>
+          <div class="metric-tile"><div class="ml">Selling (Ask)</div><div class="mv down">${ai.live_ask !== null ? fmtNum(ai.live_ask)+"s" : "—"}</div></div>
+          <div class="metric-tile"><div class="ml">Demand · Ref (${fmtNum(ai.base_low)}–${fmtNum(ai.base_high)}s)</div><div class="mv">${Number(ai.live_demand||0).toFixed(1)}/5 <span class="muted" style="font-size:11px">(${ai.bid_count}B/${ai.ask_count}S)</span></div></div>
+        </div>
+        <div class="sub-chart">
+          <div class="sc-head">
+            <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
+              <span class="up"><span class="legend-dot" style="background:#22c55e"></span>Buy (Bid): <span class="num">${ai.live_bid !== null ? fmtNum(ai.live_bid)+"s" : "—"}</span> <span class="muted" style="font-weight:500">(${bidCnt})</span></span>
+              <span class="down"><span class="legend-dot" style="background:#ef4444"></span>Sell (Ask): <span class="num">${ai.live_ask !== null ? fmtNum(ai.live_ask)+"s" : "—"}</span> <span class="muted" style="font-weight:500">(${askCnt})</span></span>
+            </div>
+            <span class="muted" style="font-weight:500"><span style="color:var(--amber)">---</span> BSSM Ref (${fmtNum(ai.base_mid)}s)</span>
+          </div>
+          <div id="tdChartBox" style="position:relative"></div>
+          <div class="chart-tip" id="tdChartTip"></div>
+        </div>
+        <div class="td-hist-grid">
+          <div class="td-sub-panel">
+            <div class="td-sub-head">Recent Trades Involving ${esc(ai.name)} (${(ahDet.related_trades||[]).length})</div>
+            <div class="tbl-scroll">${(ahDet.related_trades||[]).length ? `<table><thead><tr><th style="width:64px">Time</th><th style="width:54px">Side</th><th style="width:105px">Trader</th><th class="th-r" style="width:66px">Implied</th><th>Message</th></tr></thead><tbody>${ahDet.related_trades.map(t => `<tr class="${STATE.offersById[t.id]?'clickable-row':''} ${t.id===o.id?'selected':''}" ${STATE.offersById[t.id]?`onclick="openTradeDetail(${t.id})"`:""}><td class="muted num">${fmtTime(t.ts)}</td><td><span class="pill ${t.role==='BUY'?'pill-up':'pill-down'}">${t.role}</span></td><td>${esc(t.author)}</td><td class="td-r num">${t.implied_price!==null?fmtNum(t.implied_price)+"s":"—"}</td><td class="muted" style="font-family:var(--mono);font-size:11.5px">${esc(t.raw_content)}</td></tr>`).join("")}</tbody></table>` : `<div class="empty">No related trades yet.</div>`}</div>
+          </div>
+          <div class="td-sub-panel">
+            <div class="td-sub-head">Price Observation History (${(ahDet.observations||[]).length})</div>
+            <div class="tbl-scroll">${(ahDet.observations||[]).length ? `<table><thead><tr><th>Time</th><th>Side</th><th class="th-r">Price</th><th>Trader</th></tr></thead><tbody>${[...ahDet.observations].reverse().map(ob => `<tr><td class="muted num">${fmtShortDate(ob.ts)}</td><td>${ob.is_outlier?'<span class="pill pill-muted">OUTLIER</span>':(ob.side==='bid'?'<span class="pill pill-up">BID</span>':'<span class="pill pill-down">ASK</span>')}</td><td class="td-r num" style="font-weight:700">${fmtNum(ob.val)}s</td><td class="muted">${esc(ob.author)}</td></tr>`).join("")}</tbody></table>` : `<div class="empty">No direct price quotes yet.</div>`}</div>
+          </div>
+        </div>
+      </div>`;
+  }
+
+  const adjCls = o.adj_profit > 0.05 ? "up" : (o.adj_profit < -0.05 ? "down" : "muted");
+  const rawCls = o.raw_profit > 0.05 ? "up" : (o.raw_profit < -0.05 ? "down" : "muted");
+  $("tradeDetailRoot").innerHTML = `
+    <div class="td-head-bar">
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+        <button class="btn" onclick="goBackFromTrade()">← Back to ${esc(prevLabel)}</button>
+        <strong style="font-size:16px">Trade #${o.id}</strong>
+        <span class="pill ${badgeCls}">${esc(o.badge)}</span>
+        <span style="font-weight:600">@${esc(o.author)}</span>
+        <span>${channelLinkHtml(o.channel, o.channel_url)}</span>
+        <span class="muted num" style="font-size:12px">${fmtShortDate(o.ts)} (${esc(fmtAge(o.age_minutes))})</span>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center">
+        ${o.channel_url ? `<a class="discord-link" href="${esc(o.channel_url)}" target="_blank" rel="noopener noreferrer">Open Discord ↗</a>` : ""}
+        <button class="btn" onclick='navigator.clipboard.writeText(${JSON.stringify("@" + o.author + ": " + o.raw_content)});toast("Copied exact message")'>Copy Message</button>
+      </div>
+    </div>
+    <div class="td-top-grid">
+      <div class="td-card">
+        <div class="td-sec-title"><span>Exact Message Sent</span></div>
+        <div class="td-msg-box">${esc(o.raw_content)}</div>
+        ${o.outlier_reason ? `<div class="down" style="font-size:12px">Flagged: ${esc(o.outlier_reason)}</div>` : ""}
+        ${sibHtml}
+      </div>
+      <div class="td-card">
+        <div class="td-sec-title"><span>Parsed Trade Valuation</span><span class="muted" style="font-weight:500">${esc(o.offer_type.replace("_"," "))}</span></div>
+        <div class="td-sides-grid">
+          <div class="td-side-col"><div class="deal-side-lbl">You Receive (Offering)</div>${renderSideList(o.offering, "up")}</div>
+          <div class="td-side-col"><div class="deal-side-lbl">You Give (Wanting)</div>${renderSideList(o.wanting, "")}</div>
+        </div>
+        <div class="metric-row">
+          <div class="metric-tile"><div class="ml">Offering Total</div><div class="mv up">${o.offering_total !== null ? fmtNum(o.offering_total)+"s" : "open"}</div></div>
+          <div class="metric-tile"><div class="ml">Wanting Total</div><div class="mv">${o.wanting_total !== null ? fmtNum(o.wanting_total)+"s" : "open"}</div></div>
+          <div class="metric-tile"><div class="ml">Raw Spread</div><div class="mv ${rawCls}">${o.raw_profit !== null ? fmtNum(o.raw_profit,2,true)+"s" : "—"}${o.spread_pct !== null ? ` <span style="font-size:11px">(${fmtNum(o.spread_pct,1,true)}%)</span>` : ""}</div></div>
+          <div class="metric-tile"><div class="ml">Adj Profit</div><div class="mv ${adjCls}">${o.adj_profit !== null ? fmtNum(o.adj_profit,2,true)+"s" : "—"}</div></div>
+        </div>
+      </div>
+    </div>
+    ${historyHtml}`;
+
+  if (ai && ahDet) {
+    const activeObs = (ahDet.observations || []).filter(x => !x.is_outlier);
+    const bidDots = activeObs.filter(x => x.side === "bid").map(x => ({ ts: x.ts, val: Number(x.val), lbl: "BUY (Bid)", author: x.author }));
+    let bidPts = (ahDet.history || []).filter(h => h.bid !== null).map(h => ({ ts: h.ts, val: Number(h.bid), lbl: "Buy (Bid)" }));
+    if (bidPts.length < 2 && bidDots.length >= 2) bidPts = bidDots.map(d => ({ ts: d.ts, val: d.val, lbl: "Buy (Bid)" }));
+    else if (bidPts.length === 0 && ai.live_bid !== null) bidPts = [{ ts: "Current", val: Number(ai.live_bid), lbl: "Live Buy (Bid)" }];
+    const askDots = activeObs.filter(x => x.side === "ask").map(x => ({ ts: x.ts, val: Number(x.val), lbl: "SELL (Ask)", author: x.author }));
+    let askPts = (ahDet.history || []).filter(h => h.ask !== null).map(h => ({ ts: h.ts, val: Number(h.ask), lbl: "Sell (Ask)" }));
+    if (askPts.length < 2 && askDots.length >= 2) askPts = askDots.map(d => ({ ts: d.ts, val: d.val, lbl: "Sell (Ask)" }));
+    else if (askPts.length === 0 && ai.live_ask !== null) askPts = [{ ts: "Current", val: Number(ai.live_ask), lbl: "Live Sell (Ask)" }];
+    const midPts = (ahDet.history || []).map(h => ({ ts: h.ts, val: Number(h.val), lbl: "Live Value" }));
+    drawUnifiedBuySellChart("tdChartBox", "tdChartTip", { bidPts, askPts, bidDots, askDots, midPts, refV: Number(ai.base_mid || 0), dataKey: `td:${ai.id}` });
+  }
+}
+
+// ==================== Event Bindings & Boot ====================
+document.querySelectorAll(".nav-btn").forEach(b => b.onclick = () => switchView(b.dataset.view));
+document.querySelectorAll("#mCatSeg button").forEach(b => b.onclick = () => {
+  STATE.cat = b.dataset.cat;
+  document.querySelectorAll("#mCatSeg button").forEach(x => x.classList.toggle("active", x === b));
+  renderMarket();
+});
+document.querySelectorAll("#fViewSeg button").forEach(b => b.onclick = () => {
+  STATE.feedView = b.dataset.v;
+  document.querySelectorAll("#fViewSeg button").forEach(x => x.classList.toggle("active", x === b));
+  renderFeed();
+});
+document.querySelectorAll("#dScopeSeg button").forEach(b => b.onclick = () => {
+  STATE.dealsScope = b.dataset.scope;
+  document.querySelectorAll("#dScopeSeg button").forEach(x => x.classList.toggle("active", x === b));
+  renderDeals();
+});
+$("dSort").onchange = () => { STATE.dealsSort = $("dSort").value; renderDeals(); };
+["mSearch","mSort","mActiveOnly","mExpandTiers"].forEach(id => $(id).addEventListener("input", renderMarket));
+$("fSearch").addEventListener("input", renderFeed);
+$("gateKeyInput").addEventListener("keydown", (e) => { if (e.key === "Enter") attemptUnlock(); });
+
+document.addEventListener("keydown", (e) => {
+  if (!DATA) return;
+  if (e.key === "/" && !["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName)) {
+    e.preventDefault();
+    if (STATE.view === "market") $("mSearch").focus();
+    else if (STATE.view === "feed") $("fSearch").focus();
+  }
+});
+
+window.addEventListener("resize", () => {
+  if (!DATA) return;
+  if (STATE.view === "market" && STATE.selectedItemId) {
+    const it = STATE.itemsById[STATE.selectedItemId];
+    if (it) drawItemCharts(it, (DATA.item_details && DATA.item_details[String(it.id)]) || {});
+  } else if (STATE.view === "trade" && STATE.tradeDetailOfferId) {
+    renderTradeDetail();
+  }
+});
+
+// Live expiry monitor (auto-locks immediately when a timed key reaches expires_at)
+setInterval(() => { if (DATA && LICENSE) updateLicenseUi(); }, 15000);
+// Auto-refresh snapshot on GitHub Pages every 5 minutes (also enforces revocations!)
+setInterval(() => { if (DATA && location.protocol !== "file:") refreshVaultFromServer(); }, 300000);
+</script>
+<script src="./market_vault.js"></script>
+<script>
+(async function boot() {
+  if (!REQUIRE_KEY) {
+    if (window.BSS_MARKET_DATA) { bootUnlocked(window.BSS_MARKET_DATA, null, ""); }
+    if (location.protocol !== "file:") {
+      fetch("./market_data.json?ts=" + Date.now()).then(r => r.json()).then(d => bootUnlocked(d, null, "")).catch(() => {});
+    }
+    return;
+  }
+
+  if (window.BSS_MARKET_VAULT) {
+    VAULT = window.BSS_MARKET_VAULT;
+    updateGateMeta();
+  }
+  if (location.protocol !== "file:") {
+    try {
+      const r = await fetch("./market_vault.json?ts=" + Date.now());
+      if (r.ok) { VAULT = await r.json(); updateGateMeta(); }
+    } catch {}
+  }
+
+  let savedKey = "";
+  try { savedKey = localStorage.getItem(STORAGE_KEY) || ""; } catch {}
+  if (savedKey && VAULT) {
+    $("gateKeyInput").value = savedKey;
+    attemptUnlock(savedKey);
+  } else {
+    setTimeout(() => $("gateKeyInput").focus(), 40);
+  }
+})();
+</script>
+</body>
+</html>
