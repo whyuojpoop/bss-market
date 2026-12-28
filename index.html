@@ -840,6 +840,24 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, m => ({"&":"&amp;","<":"&
 const fmtNum = (v, d=2, signed=false) => (v === null || v === undefined) ? "—" : ((signed && Number(v) > 0 ? "+" : "") + Number(v).toFixed(d));
 const fmtTime = (iso) => { try { return new Date(iso).toLocaleTimeString([], {hour:"numeric", minute:"2-digit"}); } catch { return "—"; } };
 const fmtShortDate = (iso) => { try { return new Date(iso).toLocaleString([], {month:"numeric", day:"numeric", hour:"numeric", minute:"2-digit"}); } catch { return iso || ""; } };
+const fmtSentTime = (iso) => {
+  try {
+    const d = new Date(iso);
+    if (!isFinite(d.getTime())) return "—";
+    const now = new Date();
+    const sameDay = d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth() && d.getDate() === now.getDate();
+    return sameDay
+      ? d.toLocaleTimeString([], {hour:"numeric", minute:"2-digit"})
+      : d.toLocaleString([], {month:"numeric", day:"numeric", hour:"numeric", minute:"2-digit"});
+  } catch { return "—"; }
+};
+const fmtDelay = (m) => {
+  const n = Number(m || 0);
+  if (!isFinite(n) || n < 1) return "";
+  if (n < 60) return `${Math.round(n)}m`;
+  const h = Math.floor(n / 60), rem = Math.round(n % 60);
+  return rem ? `${h}h ${rem}m` : `${h}h`;
+};
 const fmtAge = (m) => {
   if (m === null || m === undefined || !isFinite(m)) return "";
   if (m < 1) return "just now";
@@ -848,6 +866,20 @@ const fmtAge = (m) => {
   if (h < 24) return `${h.toFixed(h < 10 ? 1 : 0)}h ago`;
   return `${Math.round(h / 24)}d ago`;
 };
+function liveAgeMinutes(tsIso, fallbackMin) {
+  const ms = Date.parse(tsIso || "");
+  if (isFinite(ms)) return Math.max(0, (Date.now() - ms) / 60000);
+  return fallbackMin ?? 99999;
+}
+function sentTimeTitle(ts, scannedAt, delayMin) {
+  let t = `Sent ${fmtShortDate(ts)}`;
+  if (delayMin && Number(delayMin) >= 3 && scannedAt) t += ` · Scanned ${fmtDelay(delayMin)} later (${fmtShortDate(scannedAt)})`;
+  return t;
+}
+function sentTimeCellHtml(ts, scannedAt="", delayMin=0) {
+  const ageM = liveAgeMinutes(ts);
+  return `<div title="${esc(sentTimeTitle(ts, scannedAt, delayMin))}" style="line-height:1.25"><div>${esc(fmtSentTime(ts))}</div><div style="font-size:10px;opacity:0.75">${esc(fmtAge(ageM))}</div></div>`;
+}
 
 function fmtRemaining(expIso) {
   if (!expIso) return { text: "Lifetime", cls: "pill-up", expired: false };
@@ -1048,12 +1080,6 @@ function switchView(v) {
   else if (v === "deals") renderDeals();
 }
 
-function liveAgeMinutes(tsIso, fallbackMin) {
-  const ms = Date.parse(tsIso || "");
-  if (isFinite(ms)) return Math.max(0, (Date.now() - ms) / 60000);
-  return fallbackMin ?? 99999;
-}
-
 function renderHeader() {
   if (!DATA) return;
   const s = DATA.stats || {};
@@ -1159,7 +1185,7 @@ function renderBqTierTerminal() {
   const bidObs = activeObs.filter(o => o.side === "bid"), askObs = activeObs.filter(o => o.side === "ask");
   const sibHtml = (det.beequip_tiers || []).length ? `<div class="tier-ladder">${det.beequip_tiers.map(t => `<button class="tier-pill ${tierKindCls(t.kind)} ${t.id===it.id?'active':''}" title="${esc(t.description||t.label)}" onclick="STATE.selectedBqTierId=${t.id};renderBeequips()"><span class="tp-lbl">${esc(t.label)}</span><span class="tp-val"><span>${t.price_source==='market'?'<span class="live-dot" style="margin:0 4px 0 0"></span>':''}${fmtNum(t.live_value)}s</span>${tierKindBadge(t.kind)}</span></button>`).join("")}</div>` : "";
   const tradesHtml = STATE.bqSubTab === "trades"
-    ? ((det.related_trades || []).length ? `<table><thead><tr><th style="width:66px">Time</th><th style="width:54px">Side</th><th style="width:105px">Trader</th><th class="th-r" style="width:66px">Implied</th><th>Message</th></tr></thead><tbody>${det.related_trades.map(t => `<tr class="clickable-row" onclick="openTradeDetail(${t.id})"><td class="muted num">${fmtTime(t.ts)}</td><td><span class="pill ${t.role==='BUY'?'pill-up':'pill-down'}">${t.role}</span></td><td>${esc(t.author)}</td><td class="td-r num">${t.implied_price!==null?fmtNum(t.implied_price)+'s':'—'}</td><td class="muted" style="font-family:var(--mono);font-size:11.5px">${esc(t.raw_content)}</td></tr>`).join("")}</tbody></table>` : `<div class="empty">No live trades recorded for this status tier yet.</div>`)
+    ? ((det.related_trades || []).length ? `<table><thead><tr><th style="width:66px">Time</th><th style="width:54px">Side</th><th style="width:105px">Trader</th><th class="th-r" style="width:66px">Implied</th><th>Message</th></tr></thead><tbody>${det.related_trades.map(t => `<tr class="clickable-row" onclick="openTradeDetail(${t.id})"><td class="muted num">${sentTimeCellHtml(t.ts)}</td><td><span class="pill ${t.role==='BUY'?'pill-up':'pill-down'}">${t.role}</span></td><td>${esc(t.author)}</td><td class="td-r num">${t.implied_price!==null?fmtNum(t.implied_price)+'s':'—'}</td><td class="muted" style="font-family:var(--mono);font-size:11.5px">${esc(t.raw_content)}</td></tr>`).join("")}</tbody></table>` : `<div class="empty">No live trades recorded for this status tier yet.</div>`)
     : ((det.observations || []).length ? `<table><thead><tr><th>Time</th><th>Side</th><th class="th-r">Price</th><th>Trader</th></tr></thead><tbody>${[...det.observations].reverse().map(o => `<tr><td class="muted num">${fmtShortDate(o.ts)}</td><td><span class="pill ${o.is_outlier?'pill-muted':(o.side==='bid'?'pill-up':'pill-down')}">${o.is_outlier?'OUTLIER':o.side.toUpperCase()}</span></td><td class="td-r num" style="font-weight:700">${fmtNum(o.val)}s</td><td>${esc(o.author)}</td></tr>`).join("")}</tbody></table>` : `<div class="empty">No direct price quotes yet.</div>`);
 
   $("bqTierTerminal").innerHTML = `
@@ -1677,7 +1703,7 @@ function renderItemSubTab(it, det) {
         const hasFull = !!STATE.offersById[t.id];
         const chBtn = t.channel_url ? ` <a class="channel-a" style="font-size:11px;margin-left:4px" href="${esc(t.channel_url)}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()">${esc(t.channel)} ↗</a>` : "";
         return `<tr class="${hasFull ? 'clickable-row' : ''}" ${hasFull ? `onclick="openTradeDetail(${t.id})"` : ""}>
-          <td class="muted num">${fmtTime(t.ts)}</td>
+          <td class="muted num">${sentTimeCellHtml(t.ts)}</td>
           <td><span class="pill ${t.role==='BUY'?'pill-up':'pill-down'}">${t.role}</span></td>
           <td><span class="pill ${t.offer_type==='direct_offer'?'pill-blue':'pill-muted'}">${t.offer_type==='direct_offer'?'DIRECT':'LISTING'}</span></td>
           <td>${esc(t.author)}</td>
@@ -1736,7 +1762,7 @@ function renderFeed() {
       : `${o.offering_total !== null ? fmtNum(o.offering_total) + (o.has_adds_offering ? "+" : "") : "open"} → ${o.wanting_total !== null ? fmtNum(o.wanting_total) + (o.has_adds_wanting ? "+" : "") : "open"}`;
     const adjCls = o.adj_profit > 0.05 ? "up" : (o.adj_profit < -0.05 ? "down" : "muted");
     return `<tr class="clickable-row" onclick="openTradeDetail(${o.id})">
-      <td class="muted num">${fmtTime(o.ts)}</td>
+      <td class="muted num">${sentTimeCellHtml(o.ts, o.scanned_at, o.scan_delay_minutes)}</td>
       <td>${channelLinkHtml(o.channel, o.channel_url)}</td>
       <td style="font-weight:600">${esc(o.author)}</td>
       <td>${esc(fmtSide(o.offering))}</td>
@@ -1752,9 +1778,11 @@ function renderFeed() {
 function renderDealCardHtml(d) {
   const ageM = liveAgeMinutes(d.ts, d.age_minutes);
   const isFresh = ageM <= 30.0;
+  const sentLbl = `${fmtSentTime(d.ts)} · ${fmtAge(ageM)}`;
+  const timeTip = sentTimeTitle(d.ts, d.scanned_at, d.scan_delay_minutes);
   const freshBadge = isFresh
-    ? `<span class="pill pill-up" style="font-size:10.5px"><span class="live-dot" style="margin-right:3px"></span>${esc(fmtAge(ageM))}</span>`
-    : `<span class="muted" style="font-size:11.5px">${esc(fmtAge(ageM))}</span>`;
+    ? `<span class="pill pill-up" style="font-size:10.5px" title="${esc(timeTip)}"><span class="live-dot" style="margin-right:3px"></span>${esc(sentLbl)}</span>`
+    : `<span class="muted" style="font-size:11.5px" title="${esc(timeTip)}">${esc(sentLbl)}</span>`;
   const discordBtn = d.channel_url ? `<a class="discord-link" href="${esc(d.channel_url)}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()">Discord ↗</a>` : "";
   return `<div class="deal-card ${isFresh ? 'fresh' : 'stale'}" onclick="openTradeDetail(${d.id})">
     <div class="deal-top">
@@ -1945,7 +1973,7 @@ function renderTradeDetail() {
         <div class="td-hist-grid">
           <div class="td-sub-panel">
             <div class="td-sub-head">Recent Trades Involving ${esc(ai.name)} (${(ahDet.related_trades||[]).length})</div>
-            <div class="tbl-scroll">${(ahDet.related_trades||[]).length ? `<table><thead><tr><th style="width:64px">Time</th><th style="width:54px">Side</th><th style="width:105px">Trader</th><th class="th-r" style="width:66px">Implied</th><th>Message</th></tr></thead><tbody>${ahDet.related_trades.map(t => `<tr class="${STATE.offersById[t.id]?'clickable-row':''} ${t.id===o.id?'selected':''}" ${STATE.offersById[t.id]?`onclick="openTradeDetail(${t.id})"`:""}><td class="muted num">${fmtTime(t.ts)}</td><td><span class="pill ${t.role==='BUY'?'pill-up':'pill-down'}">${t.role}</span></td><td>${esc(t.author)}</td><td class="td-r num">${t.implied_price!==null?fmtNum(t.implied_price)+"s":"—"}</td><td class="muted" style="font-family:var(--mono);font-size:11.5px">${esc(t.raw_content)}</td></tr>`).join("")}</tbody></table>` : `<div class="empty">No related trades yet.</div>`}</div>
+            <div class="tbl-scroll">${(ahDet.related_trades||[]).length ? `<table><thead><tr><th style="width:64px">Time</th><th style="width:54px">Side</th><th style="width:105px">Trader</th><th class="th-r" style="width:66px">Implied</th><th>Message</th></tr></thead><tbody>${ahDet.related_trades.map(t => `<tr class="${STATE.offersById[t.id]?'clickable-row':''} ${t.id===o.id?'selected':''}" ${STATE.offersById[t.id]?`onclick="openTradeDetail(${t.id})"`:""}><td class="muted num">${sentTimeCellHtml(t.ts)}</td><td><span class="pill ${t.role==='BUY'?'pill-up':'pill-down'}">${t.role}</span></td><td>${esc(t.author)}</td><td class="td-r num">${t.implied_price!==null?fmtNum(t.implied_price)+"s":"—"}</td><td class="muted" style="font-family:var(--mono);font-size:11.5px">${esc(t.raw_content)}</td></tr>`).join("")}</tbody></table>` : `<div class="empty">No related trades yet.</div>`}</div>
           </div>
           <div class="td-sub-panel">
             <div class="td-sub-head">Price Observation History (${(ahDet.observations||[]).length})</div>
@@ -1965,7 +1993,8 @@ function renderTradeDetail() {
         <span class="pill ${badgeCls}">${esc(o.badge)}</span>
         <span style="font-weight:600">@${esc(o.author)}</span>
         <span>${channelLinkHtml(o.channel, o.channel_url)}</span>
-        <span class="muted num" style="font-size:12px">${fmtShortDate(o.ts)} (${esc(fmtAge(o.age_minutes))})</span>
+        <span class="muted num" style="font-size:12px" title="${esc(sentTimeTitle(o.ts, o.scanned_at, o.scan_delay_minutes))}">Sent ${fmtShortDate(o.ts)} (${esc(fmtAge(liveAgeMinutes(o.ts, o.age_minutes)))})</span>
+        ${o.scan_delay_minutes >= 3 ? `<span class="pill pill-muted" style="font-size:10.5px" title="Scanned at ${esc(fmtShortDate(o.scanned_at))}">delayed scan +${esc(fmtDelay(o.scan_delay_minutes))}</span>` : ""}
       </div>
       <div style="display:flex;gap:8px;align-items:center">
         ${o.channel_url ? `<a class="discord-link" href="${esc(o.channel_url)}" target="_blank" rel="noopener noreferrer">Open Discord ↗</a>` : ""}
