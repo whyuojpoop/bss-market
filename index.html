@@ -1003,16 +1003,50 @@ function bootUnlocked(snapshot, license, rawKey="") {
   if (STATE.view === "trade" && STATE.tradeDetailOfferId) renderTradeDetail();
 }
 
+async function fetchLatestVaultNoCache() {
+  if (location.protocol === "file:") return false;
+  try {
+    const res = await fetch("./market_vault.json?ts=" + Date.now(), { cache: "no-store" });
+    if (!res.ok) return false;
+    const fresh = await res.json();
+    if (fresh && fresh.vault) {
+      VAULT = fresh;
+      updateGateMeta();
+      return true;
+    }
+  } catch {}
+  return false;
+}
+
 function attemptUnlock(explicitKey=null) {
   const key = explicitKey !== null ? explicitKey : $("gateKeyInput").value;
-  if (!VAULT) { showGateError("Encrypted market vault not loaded yet."); return; }
   showGateError("");
   const btn = $("gateUnlockBtn");
   btn.disabled = true;
   btn.textContent = "Verifying key...";
   setTimeout(async () => {
     try {
-      const { snapshot, license } = await BSS_CRYPTO.unlockVault(VAULT, key);
+      if (!VAULT) await fetchLatestVaultNoCache();
+      if (!VAULT) throw new Error("Encrypted market vault not loaded yet.");
+      let unlocked = null;
+      try {
+        unlocked = await BSS_CRYPTO.unlockVault(VAULT, key);
+      } catch (firstErr) {
+        // Re-fetch latest uncached vault from GitHub Pages in case a new key was just pushed!
+        if (location.protocol !== "file:") {
+          const prevGen = VAULT && VAULT.generated_at;
+          const prevCnt = VAULT && VAULT.active_key_count;
+          const gotFresh = await fetchLatestVaultNoCache();
+          if (gotFresh && (VAULT.generated_at !== prevGen || VAULT.active_key_count !== prevCnt)) {
+            unlocked = await BSS_CRYPTO.unlockVault(VAULT, key);
+          } else {
+            throw firstErr;
+          }
+        } else {
+          throw firstErr;
+        }
+      }
+      const { snapshot, license } = unlocked;
       const norm = BSS_CRYPTO.normalizeKey(key);
       if ($("gateRemember").checked) {
         try { localStorage.setItem(STORAGE_KEY, norm); } catch {}
@@ -1036,7 +1070,7 @@ async function refreshVaultFromServer() {
   if (location.protocol === "file:") { toast("Snapshot is loaded from local file"); return; }
   try {
     if (REQUIRE_KEY) {
-      const res = await fetch("./market_vault.json?ts=" + Date.now());
+      const res = await fetch("./market_vault.json?ts=" + Date.now(), { cache: "no-store" });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       VAULT = await res.json();
       updateGateMeta();
@@ -1046,7 +1080,7 @@ async function refreshVaultFromServer() {
         toast("Refreshed live snapshot");
       }
     } else {
-      const res = await fetch("./market_data.json?ts=" + Date.now());
+      const res = await fetch("./market_data.json?ts=" + Date.now(), { cache: "no-store" });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       bootUnlocked(await res.json(), null, "");
       toast("Refreshed live snapshot");
@@ -2112,11 +2146,10 @@ setInterval(() => { if (DATA && location.protocol !== "file:") refreshVaultFromS
   if (window.BSS_MARKET_VAULT) {
     VAULT = window.BSS_MARKET_VAULT;
     updateGateMeta();
-  } else if (location.protocol !== "file:") {
-    try {
-      const r = await fetch("./market_vault.json?ts=" + Date.now());
-      if (r.ok) { VAULT = await r.json(); updateGateMeta(); }
-    } catch {}
+  }
+  // Always fetch fresh uncached market_vault.json on GitHub Pages / HTTP so newly created or revoked keys work immediately
+  if (location.protocol !== "file:") {
+    await fetchLatestVaultNoCache();
   }
 
   let savedKey = "";
