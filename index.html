@@ -256,12 +256,33 @@
   .subtab.active { color: var(--accent); border-bottom-color: var(--accent); }
   .subbody { flex: 1; min-height: 0; overflow: auto; }
 
-  .tier-ladder { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
-  .tier-pill { background: var(--card); border: 1px solid var(--border); border-radius: 9px; padding: 7px 8px; cursor: pointer; text-align: left; transition: all 0.14s ease; display: flex; flex-direction: column; gap: 2px; }
+  .tier-ladder { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 6px; }
+  .tier-pill { background: var(--card); border: 1px solid var(--border); border-radius: 9px; padding: 7px 9px; cursor: pointer; text-align: left; transition: all 0.14s ease; display: flex; flex-direction: column; gap: 3px; }
   .tier-pill:hover { border-color: var(--border-strong); background: var(--hover); }
   .tier-pill.active { background: var(--selected); border-color: var(--accent); box-shadow: 0 0 0 1px rgba(56,189,248,0.25); }
-  .tp-lbl { font-size: 10px; color: var(--muted); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .tp-val { font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; display: flex; align-items: center; gap: 4px; }
+  .tier-pill.kind-wax { border-color: rgba(168, 85, 247, 0.35); }
+  .tier-pill.kind-wax.active { border-color: #c084fc; background: rgba(168, 85, 247, 0.14); }
+  .tier-pill.kind-hb { border-color: rgba(56, 189, 248, 0.28); }
+  .tp-lbl { font-size: 10.5px; color: var(--fg-2); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tp-val { font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+  .tp-tag { font-size: 9px; font-weight: 700; padding: 1px 5px; border-radius: 99px; letter-spacing: 0.03em; }
+  .tp-tag-wax { background: rgba(168, 85, 247, 0.22); color: #d8b4fe; }
+  .tp-tag-hb { background: rgba(56, 189, 248, 0.16); color: #7dd3fc; }
+  .tp-tag-pot { background: rgba(148, 163, 184, 0.14); color: var(--muted); }
+  .bq-split { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(400px, 1.05fr) minmax(420px, 1fr); gap: 14px; }
+  @media (max-width: 1120px) { .bq-split { grid-template-columns: 1fr; } }
+  .bq-cards-scroll { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 10px; padding: 12px; }
+  .bq-fam-card { background: var(--card); border: 1px solid var(--border); border-radius: 11px; padding: 12px 14px; display: flex; flex-direction: column; gap: 9px; }
+  .bq-fam-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .bq-tier-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .bq-chip { background: #0a101c; border: 1px solid var(--border); border-radius: 8px; padding: 6px 9px; cursor: pointer; display: inline-flex; align-items: center; gap: 7px; font-size: 12px; color: var(--fg); transition: all 0.12s; }
+  .bq-chip:hover { border-color: var(--border-strong); background: var(--hover); }
+  .bq-chip.kind-wax { border-color: rgba(168, 85, 247, 0.42); background: rgba(168, 85, 247, 0.08); }
+  .bq-chip.kind-hb { border-color: rgba(56, 189, 248, 0.30); background: rgba(56, 189, 248, 0.05); }
+  .bq-chip.active { border-color: var(--accent); background: var(--selected); box-shadow: 0 0 0 1px rgba(56,189,248,0.3); }
+  .abbr-drawer { background: var(--panel); border: 1px solid var(--border); border-radius: 11px; padding: 12px 14px; max-height: 220px; overflow: auto; flex-shrink: 0; }
+  .abbr-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 7px; margin-top: 8px; }
+  .abbr-row { background: var(--card); border: 1px solid var(--border); border-radius: 7px; padding: 6px 9px; font-size: 11.5px; display: flex; flex-direction: column; gap: 2px; }
   .bq-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 10px; }
   .bq-tile { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 9px 11px; font-size: 12px; }
   .bq-tile .bt-lbl { color: var(--muted); font-size: 11px; }
@@ -358,6 +379,10 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
         <span>Market</span>
       </button>
+      <button class="nav-btn" data-view="beequips">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2 2 7l10 5 10-5-10-5Z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/></svg>
+        <span>Beequip Tiers</span>
+      </button>
       <button class="nav-btn" data-view="feed">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h10"/></svg>
         <span>Live Feed</span>
@@ -439,6 +464,41 @@
         <div class="panel">
           <div class="detail-wrap" id="itemTerminal">
             <div class="empty">Select any item to view live price &amp; demand charts, related trades, and history.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 1B: BEEQUIP WAX-ABILITY & STATUS TIERS -->
+    <section class="view" id="view-beequips">
+      <div class="toolbar">
+        <input class="input" id="bqSearch" type="text" placeholder="Search Beequip, wax ability, or abbreviation (melcharm, bap, hah, scp, blue boost, tl)..." style="width:320px" />
+        <div class="seg" id="bqKindSeg">
+          <button class="active" data-kind="all">All Beequips</button>
+          <button data-kind="wax_ability">+Ability from Wax</button>
+          <button data-kind="hive_bonus">{HB} Hive Bonuses</button>
+          <button data-kind="active">Active Market</button>
+        </div>
+        <button class="btn" style="margin-left:auto" onclick="$('abbrDrawer').classList.toggle('hidden')">📖 Abbreviations</button>
+      </div>
+      <div class="abbr-drawer hidden" id="abbrDrawer">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <strong style="font-size:12.5px">Shared BSS Trading Abbreviations</strong>
+          <button class="btn" style="padding:3px 8px;font-size:11px" onclick="$('abbrDrawer').classList.add('hidden')">Hide</button>
+        </div>
+        <div class="abbr-grid" id="abbrGrid"></div>
+      </div>
+      <div class="bq-split">
+        <div class="panel">
+          <div style="padding:10px 14px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;font-size:12px">
+            <strong id="bqSummaryLbl">Beequip Status Tiers</strong>
+            <span class="muted">Click any wax ability or hive bonus tier</span>
+          </div>
+          <div class="bq-cards-scroll" id="bqFamiliesList"></div>
+        </div>
+        <div class="panel">
+          <div class="detail-wrap" id="bqTierTerminal">
+            <div class="empty">Select any Beequip tier on the left to inspect its chart, trades, and history.</div>
           </div>
         </div>
       </div>
@@ -751,10 +811,13 @@ let ACTIVE_RAW_KEY = "";
 const STATE = {
   view: "market",
   cat: "all",
+  bqKind: "all",
   feedView: "all",
   dealsScope: "all",
   dealsSort: "recent_best",
   selectedItemId: null,
+  selectedBqTierId: null,
+  bqSubTab: "trades",
   tradeDetailOfferId: null,
   tradeDetailItemIdx: 0,
   tradeNavStack: [],
@@ -766,6 +829,7 @@ const STATE = {
 
 const TITLES = {
   market: "Market Values & Demand",
+  beequips: "Beequip Wax Abilities & Status Tiers",
   feed: "Live Trade Feed",
   deals: "Profitable Deals",
   trade: "Trade Details & Item History",
@@ -901,6 +965,7 @@ function bootUnlocked(snapshot, license, rawKey="") {
   renderHeader();
   updateLicenseUi();
   renderMarket();
+  renderBeequips();
   renderFeed();
   renderDeals();
   if (STATE.view === "trade" && STATE.tradeDetailOfferId) renderTradeDetail();
@@ -978,6 +1043,7 @@ function switchView(v) {
   document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.view === v));
   document.querySelectorAll(".view").forEach(s => s.classList.toggle("active", s.id === `view-${v}`));
   if (v === "market") renderMarket();
+  else if (v === "beequips") renderBeequips();
   else if (v === "feed") renderFeed();
   else if (v === "deals") renderDeals();
 }
@@ -1005,6 +1071,123 @@ function renderHeader() {
     <span>Trades <strong>${s.total_offers || 0}</strong></span>
     <span>Market <strong>${s.items_market_priced || 0}/${s.items_total || 0}</strong></span>
     <span>Deals (30m) <strong class="up">${recentDeals}</strong> <span class="muted">(${totalDeals} all)</span></span>`;
+}
+
+function tierKindBadge(kind) {
+  if (kind === "wax_ability") return `<span class="tp-tag tp-tag-wax">+ABILITY</span>`;
+  if (kind === "hive_bonus") return `<span class="tp-tag tp-tag-hb">{HB}</span>`;
+  return `<span class="tp-tag tp-tag-pot">POT</span>`;
+}
+function tierKindCls(kind) { return kind === "wax_ability" ? "kind-wax" : (kind === "hive_bonus" ? "kind-hb" : ""); }
+
+function renderBeequips() {
+  if (!DATA) return;
+  const q = ($("bqSearch") ? $("bqSearch").value.trim().toLowerCase() : "");
+  const fk = STATE.bqKind || "all";
+  if (DATA.abbreviations && $("abbrGrid") && !$("abbrGrid").children.length) {
+    $("abbrGrid").innerHTML = DATA.abbreviations.map(a => `<div class="abbr-row"><div style="display:flex;justify-content:space-between;gap:6px"><strong style="color:var(--accent)">${esc(a.abbr)}</strong><span class="pill pill-muted" style="font-size:9.5px">${esc(a.scope)}</span></div><div class="muted">${esc(a.meaning)}</div></div>`).join("");
+  }
+  const allBq = (DATA.items || []).filter(x => x.category === "beequip");
+  const bases = allBq.filter(x => x.parent_item_id === null || x.parent_item_id === undefined);
+  const fams = [];
+  for (const b of bases) {
+    const det = (DATA.item_details && DATA.item_details[String(b.id)]) || {};
+    const tiers = (det.beequip_tiers || []).map(t => {
+      const fullIt = STATE.itemsById[t.id] || t;
+      return { ...t, bid_count: fullIt.self_bid_count ?? fullIt.bid_count ?? 0, ask_count: fullIt.self_ask_count ?? fullIt.ask_count ?? 0, is_live: fullIt.price_source === "market" || fullIt.demand_source === "market" };
+    });
+    const hasWax = tiers.some(t => t.kind === "wax_ability");
+    const hasHb = tiers.some(t => t.kind === "hive_bonus");
+    const activeCnt = tiers.filter(t => t.is_live).length;
+    const flowCnt = tiers.reduce((acc, t) => acc + (t.bid_count || 0) + (t.ask_count || 0), 0);
+    if (fk === "wax_ability" && !hasWax) continue;
+    if (fk === "hive_bonus" && !hasHb) continue;
+    if (fk === "active" && activeCnt === 0) continue;
+    if (q) {
+      const hay = [b.name, (b.aliases || []).join(" "), ...tiers.map(t => `${t.label} ${t.description || ""} ${(t.abbrevs || []).join(" ")}`)].join(" ").toLowerCase();
+      if (!hay.includes(q)) continue;
+    }
+    fams.push({ base: b, tiers, hasWax, activeCnt, flowCnt });
+  }
+  fams.sort((a, b) => (b.activeCnt > 0 ? 1 : 0) - (a.activeCnt > 0 ? 1 : 0) || b.flowCnt - a.flowCnt || (b.hasWax ? 1 : 0) - (a.hasWax ? 1 : 0) || a.base.name.localeCompare(b.base.name));
+  $("bqSummaryLbl").textContent = `${fams.length} Beequips shown`;
+  const listEl = $("bqFamiliesList");
+  if (!fams.length) { listEl.innerHTML = `<div class="empty">No matching Beequips or wax abilities.</div>`; return; }
+
+  let firstTid = null;
+  listEl.innerHTML = fams.map(f => {
+    const b = f.base;
+    const aliasTxt = (b.aliases || []).slice(0, 5).join(", ");
+    const chips = f.tiers.map(t => {
+      if (firstTid === null && t.kind !== "potential") firstTid = t.id;
+      const act = Number(t.id) === Number(STATE.selectedBqTierId);
+      return `<button class="bq-chip ${tierKindCls(t.kind)} ${act ? 'active' : ''}" data-tid="${t.id}" title="${esc(t.description || t.label)}" onclick="STATE.selectedBqTierId=${t.id};renderBeequips()">
+        ${t.is_live ? '<span class="live-dot" style="margin:0"></span>' : ''}
+        <span style="font-weight:600">${esc(t.label)}</span>
+        <span class="num" style="font-weight:700;color:${t.price_source==='market'?'var(--up)':'var(--fg-2)'}">${fmtNum(t.live_value)}s</span>
+        ${tierKindBadge(t.kind)}
+      </button>`;
+    }).join("");
+    return `<div class="bq-fam-card">
+      <div class="bq-fam-head">
+        <div class="item-row-flex">${itemIconHtml(b)}<div>
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><strong style="font-size:13.5px">${esc(b.name)}</strong>${b.is_beesmas ? '<span class="pill pill-blue" style="font-size:10px">Beesmas</span>' : '<span class="pill pill-muted" style="font-size:10px">Permanent</span>'}${f.activeCnt ? `<span class="pill pill-up" style="font-size:10px">${f.activeCnt} live</span>` : ''}</div>
+          ${aliasTxt ? `<div class="muted" style="font-size:11px;margin-top:2px">Slang: ${esc(aliasTxt)}</div>` : ''}
+        </div></div>
+        <div class="muted num" style="font-size:11px">${f.tiers.length} tiers</div>
+      </div>
+      <div class="bq-tier-chips">${chips}</div>
+    </div>`;
+  }).join("");
+
+  if (!STATE.selectedBqTierId || !STATE.itemsById[STATE.selectedBqTierId]) {
+    STATE.selectedBqTierId = firstTid || (fams[0].tiers[0] && fams[0].tiers[0].id);
+  }
+  renderBqTierTerminal();
+}
+
+function renderBqTierTerminal() {
+  if (!DATA || !STATE.selectedBqTierId) return;
+  const it = STATE.itemsById[STATE.selectedBqTierId];
+  if (!it) return;
+  const det = (DATA.item_details && DATA.item_details[String(it.id)]) || { history:[], observations:[], related_trades:[], beequip_tiers:[] };
+  const pct = Number(it.price_delta_pct || 0);
+  const pCls = pct > 0.05 ? "up" : (pct < -0.05 ? "down" : "");
+  const pPill = pct > 0.05 ? `<span class="pill pill-up">▲ +${pct.toFixed(1)}%</span>` : (pct < -0.05 ? `<span class="pill pill-down">▼ ${pct.toFixed(1)}%</span>` : `<span class="pill pill-muted">0.0%</span>`);
+  const bc = it.self_bid_count ?? it.bid_count ?? 0, ac = it.self_ask_count ?? it.ask_count ?? 0;
+  const activeObs = (det.observations || []).filter(o => !o.is_outlier);
+  const bidObs = activeObs.filter(o => o.side === "bid"), askObs = activeObs.filter(o => o.side === "ask");
+  const sibHtml = (det.beequip_tiers || []).length ? `<div class="tier-ladder">${det.beequip_tiers.map(t => `<button class="tier-pill ${tierKindCls(t.kind)} ${t.id===it.id?'active':''}" title="${esc(t.description||t.label)}" onclick="STATE.selectedBqTierId=${t.id};renderBeequips()"><span class="tp-lbl">${esc(t.label)}</span><span class="tp-val"><span>${t.price_source==='market'?'<span class="live-dot" style="margin:0 4px 0 0"></span>':''}${fmtNum(t.live_value)}s</span>${tierKindBadge(t.kind)}</span></button>`).join("")}</div>` : "";
+  const tradesHtml = STATE.bqSubTab === "trades"
+    ? ((det.related_trades || []).length ? `<table><thead><tr><th style="width:66px">Time</th><th style="width:54px">Side</th><th style="width:105px">Trader</th><th class="th-r" style="width:66px">Implied</th><th>Message</th></tr></thead><tbody>${det.related_trades.map(t => `<tr class="clickable-row" onclick="openTradeDetail(${t.id})"><td class="muted num">${fmtTime(t.ts)}</td><td><span class="pill ${t.role==='BUY'?'pill-up':'pill-down'}">${t.role}</span></td><td>${esc(t.author)}</td><td class="td-r num">${t.implied_price!==null?fmtNum(t.implied_price)+'s':'—'}</td><td class="muted" style="font-family:var(--mono);font-size:11.5px">${esc(t.raw_content)}</td></tr>`).join("")}</tbody></table>` : `<div class="empty">No live trades recorded for this status tier yet.</div>`)
+    : ((det.observations || []).length ? `<table><thead><tr><th>Time</th><th>Side</th><th class="th-r">Price</th><th>Trader</th></tr></thead><tbody>${[...det.observations].reverse().map(o => `<tr><td class="muted num">${fmtShortDate(o.ts)}</td><td><span class="pill ${o.is_outlier?'pill-muted':(o.side==='bid'?'pill-up':'pill-down')}">${o.is_outlier?'OUTLIER':o.side.toUpperCase()}</span></td><td class="td-r num" style="font-weight:700">${fmtNum(o.val)}s</td><td>${esc(o.author)}</td></tr>`).join("")}</tbody></table>` : `<div class="empty">No direct price quotes yet.</div>`);
+
+  $("bqTierTerminal").innerHTML = `
+    <div class="quote-top">
+      <div style="display:flex;align-items:center;gap:12px;min-width:0">${itemIconHtml(it, "item-ico-lg")}<div style="min-width:0"><div class="quote-title">${esc(it.name)} ${tierKindBadge(it.tier_kind)}</div><div class="muted" style="font-size:12px;margin-top:3px">${esc(it.tier_description || "")}</div></div></div>
+      <div class="quote-price-box"><div class="quote-price ${pCls}">${fmtNum(it.live_value)} <span style="font-size:13px;font-weight:600;color:var(--muted)">signs</span></div><div class="quote-sub">${pPill}</div></div>
+    </div>
+    ${sibHtml}
+    <div class="metric-row">
+      <div class="metric-tile"><div class="ml">Buying (Bid)</div><div class="mv up">${it.live_bid!==null?fmtNum(it.live_bid)+"s":"—"}</div></div>
+      <div class="metric-tile"><div class="ml">Selling (Ask)</div><div class="mv down">${it.live_ask!==null?fmtNum(it.live_ask)+"s":"—"}</div></div>
+      <div class="metric-tile"><div class="ml">BSSM Ref</div><div class="mv muted">${fmtNum(it.base_low)}–${fmtNum(it.base_high)}s</div></div>
+      <div class="metric-tile"><div class="ml">Demand (${bc}B / ${ac}S)</div><div class="mv">${Number(it.live_demand||0).toFixed(1)}/5</div></div>
+    </div>
+    <div class="chart-card"><div class="sub-chart"><div class="sc-head"><div style="display:flex;gap:14px"><span class="up">Buy: ${it.live_bid!==null?fmtNum(it.live_bid)+'s':'—'} (${bidObs.length})</span><span class="down">Sell: ${it.live_ask!==null?fmtNum(it.live_ask)+'s':'—'} (${askObs.length})</span></div><span class="muted">Ref ${fmtNum(it.base_mid)}s</span></div><div id="bqChartBox" style="position:relative"></div><div class="chart-tip" id="bqChartTip"></div></div></div>
+    <div class="subtabs"><button class="subtab ${STATE.bqSubTab==='trades'?'active':''}" onclick="STATE.bqSubTab='trades';renderBqTierTerminal()">Related Trades (${(det.related_trades||[]).length})</button><button class="subtab ${STATE.bqSubTab==='history'?'active':''}" onclick="STATE.bqSubTab='history';renderBqTierTerminal()">Price History (${(det.observations||[]).length})</button></div>
+    <div class="subbody">${tradesHtml}</div>`;
+
+  const bidDots = bidObs.map(o => ({ ts: o.ts, val: Number(o.val), lbl: "BUY (Bid)", author: o.author }));
+  let bidPts = (det.history || []).filter(h => h.bid !== null).map(h => ({ ts: h.ts, val: Number(h.bid), lbl: "Buy (Bid)" }));
+  if (bidPts.length < 2 && bidDots.length >= 2) bidPts = bidDots.map(d => ({ ts: d.ts, val: d.val, lbl: "Buy (Bid)" }));
+  else if (bidPts.length === 0 && it.live_bid !== null) bidPts = [{ ts: "Current", val: Number(it.live_bid), lbl: "Live Buy (Bid)" }];
+  const askDots = askObs.map(o => ({ ts: o.ts, val: Number(o.val), lbl: "SELL (Ask)", author: o.author }));
+  let askPts = (det.history || []).filter(h => h.ask !== null).map(h => ({ ts: h.ts, val: Number(h.ask), lbl: "Sell (Ask)" }));
+  if (askPts.length < 2 && askDots.length >= 2) askPts = askDots.map(d => ({ ts: d.ts, val: d.val, lbl: "Sell (Ask)" }));
+  else if (askPts.length === 0 && it.live_ask !== null) askPts = [{ ts: "Current", val: Number(it.live_ask), lbl: "Live Sell (Ask)" }];
+  const midPts = (det.history || []).map(h => ({ ts: h.ts, val: Number(h.val), lbl: "Live Value" }));
+  drawUnifiedBuySellChart("bqChartBox", "bqChartTip", { bidPts, askPts, bidDots, askDots, midPts, refV: Number(it.base_mid || 0), dataKey: `bq:${it.id}` });
 }
 
 // ==================== Market Watchlist & Terminal ====================
@@ -1093,14 +1276,14 @@ function renderItemTerminal() {
   const tierLadderHtml = (det.beequip_tiers && det.beequip_tiers.length) ? `
     <div>
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px">
-        <span style="font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em">Beequip Tiers (Monotonic: Worse ≤ Better)</span>
-        <span class="muted" style="font-size:11px">Click any tier to inspect its charts &amp; trades</span>
+        <span style="font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em">Beequip Status &amp; Wax-Ability Tiers (${det.beequip_tiers.length})</span>
+        <span class="muted" style="font-size:11px"><button class="btn" style="padding:2px 8px;font-size:11px" onclick="STATE.selectedBqTierId=${it.id};switchView('beequips')">Open Beequip Tiers Page ↗</button></span>
       </div>
       <div class="tier-ladder">
         ${det.beequip_tiers.map(t => `
-          <button class="tier-pill ${t.id === it.id ? 'active' : ''}" onclick="STATE.selectedItemId=${t.id};renderItemTerminal()">
+          <button class="tier-pill ${tierKindCls(t.kind)} ${t.id === it.id ? 'active' : ''}" title="${esc(t.description || t.label)}" onclick="STATE.selectedItemId=${t.id};renderItemTerminal()">
             <span class="tp-lbl">${esc(t.label)}</span>
-            <span class="tp-val">${t.price_source==='market'?'<span class="live-dot" style="margin:0"></span>':''}${fmtNum(t.live_value)}s</span>
+            <span class="tp-val"><span>${t.price_source==='market'?'<span class="live-dot" style="margin:0 4px 0 0"></span>':''}${fmtNum(t.live_value)}s</span>${tierKindBadge(t.kind)}</span>
           </button>`).join("")}
       </div>
     </div>` : "";
@@ -1834,6 +2017,12 @@ document.querySelectorAll("#mCatSeg button").forEach(b => b.onclick = () => {
   document.querySelectorAll("#mCatSeg button").forEach(x => x.classList.toggle("active", x === b));
   renderMarket();
 });
+document.querySelectorAll("#bqKindSeg button").forEach(b => b.onclick = () => {
+  STATE.bqKind = b.dataset.kind;
+  document.querySelectorAll("#bqKindSeg button").forEach(x => x.classList.toggle("active", x === b));
+  renderBeequips();
+});
+if ($("bqSearch")) $("bqSearch").addEventListener("input", renderBeequips);
 document.querySelectorAll("#fViewSeg button").forEach(b => b.onclick = () => {
   STATE.feedView = b.dataset.v;
   document.querySelectorAll("#fViewSeg button").forEach(x => x.classList.toggle("active", x === b));
@@ -1863,6 +2052,8 @@ window.addEventListener("resize", () => {
   if (STATE.view === "market" && STATE.selectedItemId) {
     const it = STATE.itemsById[STATE.selectedItemId];
     if (it) drawItemCharts(it, (DATA.item_details && DATA.item_details[String(it.id)]) || {});
+  } else if (STATE.view === "beequips" && STATE.selectedBqTierId) {
+    renderBqTierTerminal();
   } else if (STATE.view === "trade" && STATE.tradeDetailOfferId) {
     renderTradeDetail();
   }
